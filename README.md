@@ -48,3 +48,38 @@ Built for the **Nervos Community Catalyst — "Show Me the Use Case" Fiber Netwo
 ```
 
 ---
+
+## Quickstart
+
+### 1. Run Two Fiber Testnet Nodes (`fnn v0.10.1`)
+
+Download `fnn` from [`nervosnetwork/fiber` releases](https://github.com/nervosnetwork/fiber/releases), fund both testnet addresses via:
+- **CKB Faucet**: https://faucet.nervos.org
+- **RUSD Faucet** (for stablecoin channels): https://testnet0815.stablepp.xyz/faucet
+
+Run Caller `fnn` on RPC `127.0.0.1:8227` and Expert `fnn` on RPC `127.0.0.1:8237`, connect peers, and open a channel.
+
+Verify real 10-second streaming settlement directly:
+```bash
+npm run verify:fiber
+```
+
+### 2. Start Backend & Frontend
+
+```bash
+# Terminal 1 — Signaling & Fiber streaming server (port 4000)
+cd apps/server && npm install && npm run dev
+
+# Terminal 2 — Next.js App Router frontend (port 3000)
+cd apps/web && npm install && npm run dev
+```
+
+### Environment Variables
+
+| Service | Variable | Default | Description |
+| --- | --- | --- | --- |
+| `apps/server` | `PORT` | `4000` | HTTP + WebSocket port |
+| `apps/server` | `CALLER_FIBER_RPC_URL` | `http://127.0.0.1:8227` | Caller `fnn` JSON-RPC URL |
+| `apps/server` | `EXPERT_FIBER_RPC_URL` | `http://127.0.0.1:8237` | Expert `fnn` JSON-RPC URL |
+| `apps/web` | `NEXT_PUBLIC_API_URL` | `http://127.0.0.1:4000` | Clocked backend HTTP URL |
+| `apps/web` | `NEXT_PUBLIC_WS_URL` | `ws://127.0.0.1:4000` | Clocked backend WebSocket URL |
