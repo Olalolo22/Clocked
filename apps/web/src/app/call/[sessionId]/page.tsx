@@ -683,3 +683,93 @@ export default function LiveCallPage() {
             )}
           </div>
 
+          {/* Call Controls Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6E3DC] bg-white px-4 py-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleMic}
+                disabled={session.status === "ended"}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition ${
+                  micEnabled
+                    ? "border-[#E6E3DC] bg-[#FAF9F6] text-[#141413] hover:bg-[#F0EDE6]"
+                    : "border-[#B42318]/30 bg-[#B42318]/10 text-[#B42318]"
+                }`}
+              >
+                {micEnabled ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
+                {micEnabled ? "Mic On" : "Muted"}
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleCam}
+                disabled={session.status === "ended"}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition ${
+                  camEnabled
+                    ? "border-[#E6E3DC] bg-[#FAF9F6] text-[#141413] hover:bg-[#F0EDE6]"
+                    : "border-[#E6E3DC] bg-[#F3F1EC] text-[#8A867E]"
+                }`}
+              >
+                {camEnabled ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
+                {camEnabled ? "Cam On" : "Cam Off"}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {session.status === "waiting" && (
+                <button
+                  id="start-metered-call-button"
+                  type="button"
+                  onClick={() => void handleStartCall()}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#0D7A5F] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#0A644D]"
+                >
+                  <Play className="h-4 w-4" />
+                  Start Metered Call
+                </button>
+              )}
+
+              {session.status === "active" && (
+                <button
+                  type="button"
+                  onClick={() => void handlePauseCall()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E3DC] bg-white px-3.5 py-2 text-xs font-medium text-[#141413] hover:bg-[#FAF9F6]"
+                >
+                  <Pause className="h-3.5 w-3.5" />
+                  Pause
+                </button>
+              )}
+
+              {session.status !== "ended" ? (
+                <button
+                  id="end-call-button"
+                  type="button"
+                  onClick={() => void handleEndCall()}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#B42318] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#911C13]"
+                >
+                  <PhoneOff className="h-4 w-4" />
+                  Hang Up
+                </button>
+              ) : (
+                <Link
+                  href={`/receipt/${session.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#141413] px-4 py-2 text-xs font-semibold text-white"
+                >
+                  <Receipt className="h-3.5 w-3.5" />
+                  View Receipt
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* Browser WASM Auto-Pay Widget when caller chose browser_wasm */}
+          {session.paymentMode === "browser_wasm" && role === "caller" && (
+            <BrowserWasmAutoPayer
+              asset={session.asset}
+              pendingInvoice={pendingInvoice}
+              onPaid={(paymentHash, feeTokens) =>
+                sendWs({ type: "invoice-paid", paymentHash, feeTokens })
+              }
+              onFailed={(paymentHash, err) =>
+                sendWs({ type: "invoice-failed", paymentHash, error: err })
+              }
+            />
