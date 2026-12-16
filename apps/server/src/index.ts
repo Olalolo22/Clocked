@@ -473,3 +473,138 @@ function endCall(room: ActiveRoom, session: CallSession, endedBy: string) {
   });
 }
 
+function sendJson(res: http.ServerResponse, status: number, body: unknown) {
+  res.writeHead(status, {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Cross-Origin-Resource-Policy": "cross-origin",
+  });
+  res.end(JSON.stringify(body));
+}
+
+async function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  const raw = Buffer.concat(chunks).toString("utf-8");
+  return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+}
+
+const server = http.createServer(async (req, res) => {
+  if (!req.url) return sendJson(res, 400, { error: "Missing URL" });
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+    });
+    res.end();
+    return;
+  }
+
+  const url = new URL(req.url, `http://localhost:${PORT}`);
+  const pathname = url.pathname;
+
+  try {
+    // Health & live Fiber Testnet status
+    if (req.method === "GET" && pathname === "/api/health") {
+      const [caller, expert] = await Promise.all([
+        fetchFiberNodeSnapshot(callerFiber),
+        fetchFiberNodeSnapshot(expertFiber),
+      ]);
+      return sendJson(res, 200, {
+        status: "ok",
+        network: "ckb-testnet-pudge",
+        rusdScript: TESTNET_RUSD_SCRIPT,
+        nodes: { caller, expert },
+      });
+    }
+
+    // List experts
+    if (req.method === "GET" && pathname === "/api/experts") {
+      return sendJson(res, 200, { experts: store.listExperts() });
+    }
+
+    // Create expert booking link
+    if (req.method === "POST" && pathname === "/api/experts") {
+      const body = await readJsonBody(req);
+      if (!body.name || typeof body.name !== "string") {
+        return sendJson(res, 400, { error: "Expert name is required" });
+      }
+      const expert = store.createExpert({
+        name: body.name,
+        title: String(body.title ?? "Consultant"),
+        bio: String(body.bio ?? ""),
+        asset: (body.asset === "RUSD" ? "RUSD" : "CKB") as AssetKind,
+        ratePerMinute: Number(body.ratePerMinute ?? 6),
+        tickIntervalSec: Number(body.tickIntervalSec ?? 10),
+        expertRpcUrl: typeof body.expertRpcUrl === "string" ? body.expertRpcUrl : undefined,
+      });
+      return sendJson(res, 201, { expert });
+    }
+
+    // Get expert by slug
+    const expertMatch = pathname.match(/^\/api\/experts\/([^/]+)$/);
+    if (req.method === "GET" && expertMatch) {
+      const expert = store.getExpertBySlug(decodeURIComponent(expertMatch[1]));
+      if (!expert) return sendJson(res, 404, { error: "Expert link not found" });
+      return sendJson(res, 200, { expert });
+    }
+
+    // List recent sessions
+    if (req.method === "GET" && pathname === "/api/sessions") {
+      return sendJson(res, 200, { sessions: store.listSessions().slice(0, 20) });
+    }
+
+    // Create call session from booking link
+    if (req.method === "POST" && pathname === "/api/sessions") {
+      const body = await readJsonBody(req);
+      const slug = String(body.expertSlug ?? "");
+      const expert = store.getExpertBySlug(slug);
+      if (!expert) return sendJson(res, 404, { error: "Expert booking link not found" });
+
+      const session = store.createSession({
+        expert,
+        callerName: String(body.callerName ?? "Caller"),
+        budgetCapTokens: Number(body.budgetCapTokens ?? expert.ratePerMinute),
+        paymentMode: body.paymentMode === "browser_wasm" ? "browser_wasm" : "node_rpc",
+      });
+
+      await syncSessionChannelState(session);
+      store.save();
+      return sendJson(res, 201, { session });
+    }
+
+    // Get session / receipt
+    const sessionMatch = pathname.match(/^\/api\/sessions\/([^/]+)$/);
+    if (req.method === "GET" && sessionMatch) {
+      const session = store.getSession(decodeURIComponent(sessionMatch[1]));
+      if (!session) return sendJson(res, 404, { error: "Session not found" });
+      return sendJson(res, 200, { session });
+    }
+
+    // Top up session spending cap & optionally resume
+    const topupMatch = pathname.match(/^\/api\/sessions\/([^/]+)\/topup$/);
+    if (req.method === "POST" && topupMatch) {
+      const session = store.getSession(decodeURIComponent(topupMatch[1]));
+      if (!session) return sendJson(res, 404, { error: "Session not found" });
+      const body = await readJsonBody(req);
+      const addTokens = Math.max(session.tickAmountTokens, Number(body.addTokens ?? session.ratePerMinute));
+      session.budgetCapTokens = Number((session.budgetCapTokens + addTokens).toFixed(6));
+      store.save();
+
+      const room = rooms.get(session.id);
+      if (room) {
+        broadcast(room, { type: "session-updated", session });
+        if (session.status === "paused_low_balance" || session.status === "paused_payment_failed") {
+          await startOrResumeCall(room, session);
+        }
+      }
+
+      return sendJson(res, 200, { session });
+    }
+
