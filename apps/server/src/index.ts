@@ -313,3 +313,163 @@ async function executeStreamingTick(room: ActiveRoom, session: CallSession) {
     session.ticks.push(settledTick);
     session.totalPaidTokens = Number((session.totalPaidTokens + settledTick.amountTokens).toFixed(6));
     session.totalFeesTokens = Number((session.totalFeesTokens + feeTokens).toFixed(8));
+    session.billedSeconds += session.tickIntervalSec;
+
+    await syncSessionChannelState(session);
+    store.save();
+
+    broadcast(room, {
+      type: "payment-settled",
+      tick: settledTick,
+      session,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    pauseCall(room, session, "paused_payment_failed", `Fiber RPC error: ${message}`);
+  } finally {
+    if (session.paymentMode === "node_rpc") {
+      room.tickInFlight = false;
+    }
+  }
+}
+
+async function handleBrowserInvoicePaid(
+  room: ActiveRoom,
+  session: CallSession,
+  paymentHash: string,
+  feeTokens = 0
+) {
+  const pending = room.pendingBrowserTick;
+  if (!pending || pending.paymentHash !== paymentHash) return;
+
+  clearTimeout(pending.timeoutHandle);
+  room.pendingBrowserTick = undefined;
+
+  try {
+    // Verify payment on the Expert's real Fiber node!
+    const expert = store.getExpertBySlug(session.expertSlug);
+    const activeExpertFiber = expert?.expertRpcUrl
+      ? new FiberRpcClient(expert.expertRpcUrl, "custom-expert-fnn")
+      : expertFiber;
+
+    const invStatus = await activeExpertFiber.getInvoice(paymentHash);
+    if (invStatus.status !== "Paid") {
+      pauseCall(
+        room,
+        session,
+        "paused_payment_failed",
+        `Expert Fiber node reports invoice status "${invStatus.status}", not Paid.`
+      );
+      return;
+    }
+
+    const settledTick: PaymentTick = {
+      tickNumber: pending.tickNumber,
+      amountTokens: pending.amountTokens,
+      asset: session.asset,
+      invoiceAddress: pending.invoiceAddress,
+      paymentHash,
+      paymentPreimage: pending.paymentPreimage,
+      feeTokens,
+      latencyMs: Date.now() - pending.startedAt,
+      status: "settled",
+      createdAt: new Date(pending.startedAt).toISOString(),
+      settledAt: new Date().toISOString(),
+    };
+
+    session.ticks.push(settledTick);
+    session.totalPaidTokens = Number((session.totalPaidTokens + settledTick.amountTokens).toFixed(6));
+    session.totalFeesTokens = Number((session.totalFeesTokens + feeTokens).toFixed(8));
+    session.billedSeconds += session.tickIntervalSec;
+    store.save();
+
+    broadcast(room, {
+      type: "payment-settled",
+      tick: settledTick,
+      session,
+    });
+  } catch (err) {
+    pauseCall(
+      room,
+      session,
+      "paused_payment_failed",
+      `Invoice verification failed: ${err instanceof Error ? err.message : String(err)}`
+    );
+  } finally {
+    room.tickInFlight = false;
+  }
+}
+
+async function startOrResumeCall(room: ActiveRoom, session: CallSession) {
+  if (session.status === "ended") return;
+  if (session.status === "active" && room.timer) return;
+
+  if (session.totalPaidTokens + session.tickAmountTokens > session.budgetCapTokens + 1e-9) {
+    pauseCall(
+      room,
+      session,
+      "paused_low_balance",
+      `Remaining cap is below one ${session.tickIntervalSec}s tick (${session.tickAmountTokens} ${session.asset}). Top up to start.`
+    );
+    return;
+  }
+
+  await syncSessionChannelState(session);
+
+  session.status = "active";
+  session.pauseReason = undefined;
+  if (!session.startedAt) {
+    session.startedAt = new Date().toISOString();
+  }
+  store.save();
+
+  broadcast(room, {
+    type: "call-started",
+    session,
+  });
+
+  // Trigger initial tick immediately upon call start if 0 ticks have been billed,
+  // so both parties see real Fiber settlement right away and then every tickIntervalSec.
+  if (session.ticks.filter((t) => t.status === "settled").length === 0) {
+    void executeStreamingTick(room, session);
+  }
+
+  room.timer = setInterval(() => {
+    if (session.status !== "active") {
+      stopRoomTimer(room);
+      return;
+    }
+    session.elapsedSeconds += 1;
+    const mod = session.elapsedSeconds % session.tickIntervalSec;
+    const nextTickIn = mod === 0 ? session.tickIntervalSec : session.tickIntervalSec - mod;
+
+    broadcast(room, {
+      type: "meter-tick",
+      elapsedSeconds: session.elapsedSeconds,
+      nextTickIn,
+      totalPaidTokens: session.totalPaidTokens,
+      budgetCapTokens: session.budgetCapTokens,
+      status: session.status,
+    });
+
+    if (session.elapsedSeconds > 0 && mod === 0) {
+      void executeStreamingTick(room, session);
+    }
+  }, 1000);
+}
+
+function endCall(room: ActiveRoom, session: CallSession, endedBy: string) {
+  stopRoomTimer(room);
+  room.tickInFlight = false;
+  if (session.status !== "ended") {
+    session.status = "ended";
+    session.endedAt = new Date().toISOString();
+    store.save();
+  }
+  broadcast(room, {
+    type: "call-ended",
+    endedBy,
+    session,
+  });
+}
+
