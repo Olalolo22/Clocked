@@ -273,3 +273,62 @@ export default function BookExpertPage() {
                   </div>
                 </button>
               </div>
+            </div>
+
+            {/* Live Channel Verification Banner */}
+            {readyChannel && paymentMode === "node_rpc" && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#0D7A5F]/25 bg-[#0D7A5F]/5 px-4 py-3 text-xs text-[#0D7A5F]">
+                <div className="flex items-center gap-2 font-medium">
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span>
+                    Real Fiber Testnet {expert.asset} channel ready ({readyChannel.localBalance}{" "}
+                    {expert.asset} local liquidity)
+                  </span>
+                </div>
+                {readyChannel.fundingTxHash && (
+                  <a
+                    href={pudgeExplorerTxUrl(readyChannel.fundingTxHash)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-mono text-[11px] underline underline-offset-2"
+                  >
+                    Pudge Explorer <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+            )}
+
+            {insufficientNodeLiquidity && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-[#B85D19]/30 bg-[#B85D19]/5 px-4 py-3 text-xs text-[#B85D19]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div>
+                  <p className="font-semibold">
+                    No funded {expert.asset} channel on connected testnet node yet.
+                  </p>
+                  <p className="mt-0.5 text-[#57544E]">
+                    Because Clocked uses strict real Fiber Testnet channels (zero mocks),{" "}
+                    {expert.asset === "RUSD"
+                      ? "fund an RUSD channel via testnet0815.stablepp.xyz/faucet or switch to a CKB expert / Browser WASM node."
+                      : "fund the testnet node via faucet.nervos.org."}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {error && <p className="text-xs text-[#B42318]">{error}</p>}
+
+            <button
+              id="launch-session-button"
+              type="submit"
+              disabled={submitting}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#0D7A5F] disabled:opacity-60"
+            >
+              {submitting ? "Creating metered room…" : "Enter Live Call Room"}
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </form>
+        </div>
+      </main>
+    </div>
+  );
+}
