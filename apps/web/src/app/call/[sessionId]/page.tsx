@@ -433,3 +433,113 @@ export default function LiveCallPage() {
     setTimeout(() => setCopiedPeerLink(false), 2000);
   }
 
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#FAF9F6] text-sm text-[#57544E]">
+        Connecting to Clocked room & Fiber Testnet…
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F6] px-4 text-center">
+        <h1 className="font-serif text-3xl text-[#141413]">Call room not found</h1>
+        <p className="mt-2 text-sm text-[#57544E]">{error}</p>
+        <Link
+          href="/"
+          className="mt-5 rounded-lg bg-[#141413] px-4 py-2 text-sm font-medium text-white"
+        >
+          Back to Clocked
+        </Link>
+      </div>
+    );
+  }
+
+  const capRatio = Math.min(100, (session.totalPaidTokens / Math.max(session.budgetCapTokens, 1e-6)) * 100);
+  const tickProgress =
+    session.status === "active"
+      ? ((session.tickIntervalSec - nextTickIn) / session.tickIntervalSec) * 100
+      : 0;
+  const isPaused =
+    session.status === "paused_low_balance" || session.status === "paused_payment_failed";
+  const otherRole = role === "caller" ? "expert" : "caller";
+  const otherRoleUrl = `/call/${session.id}?role=${otherRole}`;
+  const peerLabel = role === "caller" ? session.expertName : session.callerName;
+  const peerOnline = role === "caller" ? presence.expertOnline : presence.callerOnline;
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#FAF9F6] text-[#141413]">
+      {/* Call Header */}
+      <header className="border-b border-[#E6E3DC] bg-white px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#141413] text-white"
+            >
+              <Clock className="h-4 w-4" />
+            </Link>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-sm font-semibold text-[#141413]">
+                  {session.expertName} · {session.expertTitle}
+                </h1>
+                <span className="rounded bg-[#F3F1EC] px-2 py-0.5 font-mono text-[11px] uppercase text-[#57544E]">
+                  {role} view
+                </span>
+              </div>
+              <p className="font-mono text-[11px] text-[#8A867E]">
+                {formatTokens(session.ratePerMinute, session.asset)}/min ·{" "}
+                {formatTokens(session.tickAmountTokens, session.asset)} every{" "}
+                {session.tickIntervalSec}s · Real Fiber Testnet
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Live status pill */}
+            <span
+              id="call-status-badge"
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs font-medium ${
+                session.status === "active"
+                  ? "border-[#0D7A5F]/30 bg-[#0D7A5F]/10 text-[#0D7A5F]"
+                  : isPaused
+                  ? "border-[#B85D19]/30 bg-[#B85D19]/10 text-[#B85D19]"
+                  : session.status === "ended"
+                  ? "border-[#E6E3DC] bg-[#F3F1EC] text-[#57544E]"
+                  : "border-[#E6E3DC] bg-[#FAF9F6] text-[#57544E]"
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  session.status === "active"
+                    ? "bg-[#0D7A5F]"
+                    : isPaused
+                    ? "bg-[#B85D19]"
+                    : "bg-[#8A867E]"
+                }`}
+              />
+              {session.status === "active"
+                ? "Meter Running"
+                : session.status === "paused_low_balance"
+                ? "Paused · Cap Reached"
+                : session.status === "paused_payment_failed"
+                ? "Paused · Payment Failed"
+                : session.status === "ended"
+                ? "Call Ended"
+                : "Ready to Start"}
+            </span>
+
+            <button
+              type="button"
+              onClick={copyOtherRoleLink}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E3DC] bg-white px-3 py-1.5 text-xs font-medium text-[#141413] hover:bg-[#FAF9F6]"
+            >
+              {copiedPeerLink ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-[#0D7A5F]" />
+                  Copied {otherRole} link
+                </>
+              ) : (
+                <>
