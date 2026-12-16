@@ -1,25 +1,31 @@
-primary_region = "iad"
+# fly.toml app configuration file generated for clocked on 2026-12-16T02:17:48Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'clocked'
+primary_region = 'iad'
 
 [build]
-  dockerfile = "apps/server/Dockerfile"
+  dockerfile = 'apps/server/Dockerfile'
 
 [env]
-  PORT = "4000"
-  CLOCKED_DATA_DIR = "/data"
-  RUST_LOG = "info"
+  CLOCKED_DATA_DIR = '/data'
+  PORT = '4000'
+  RUST_LOG = 'info'
 
 [[mounts]]
-  source = "clocked_data"
-  destination = "/data"
+  source = 'clocked_data'
+  destination = '/data'
 
 [http_service]
-  internal_port = 4000
+  internal_port = 8080
   force_https = true
-  auto_stop_machines = "off"
+  auto_stop_machines = 'off'
   auto_start_machines = true
   min_machines_running = 1
 
 [[vm]]
-  memory = "1gb"
-  cpu_kind = "shared"
+  memory = '1gb'
+  cpu_kind = 'shared'
   cpus = 1
