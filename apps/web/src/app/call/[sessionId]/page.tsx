@@ -153,3 +153,174 @@ export default function LiveCallPage() {
     }
     void initMedia();
 
+    return () => {
+      cancelled = true;
+      localStreamRef.current?.getTracks().forEach((t) => t.stop());
+      localStreamRef.current = null;
+      pcRef.current?.close();
+      pcRef.current = null;
+    };
+  }, []);
+
+  // Load initial session and connect WebSocket
+  useEffect(() => {
+    let active = true;
+    let ws: WebSocket | null = null;
+
+    async function connect() {
+      try {
+        const res = await apiFetch<{ session: CallSession }>(
+          `/api/sessions/${encodeURIComponent(sessionId)}`
+        );
+        if (!active) return;
+        setSession(res.session);
+        setNextTickIn(res.session.tickIntervalSec);
+        setLoading(false);
+
+        const displayName = role === "expert" ? res.session.expertName : res.session.callerName;
+        ws = new WebSocket(getWsUrl(sessionId, role, displayName));
+        wsRef.current = ws;
+
+        ws.onmessage = async (event) => {
+          const msg = JSON.parse(event.data as string) as Record<string, unknown>;
+          switch (msg.type) {
+            case "session-snapshot": {
+              const s = msg.session as CallSession;
+              setSession(s);
+              if (msg.presence) {
+                setPresence(msg.presence as { callerOnline: boolean; expertOnline: boolean });
+              }
+              break;
+            }
+            case "peer-joined": {
+              if (msg.presence) {
+                setPresence(msg.presence as { callerOnline: boolean; expertOnline: boolean });
+              }
+              // Caller initiates WebRTC offer when expert arrives
+              if (role === "caller") {
+                try {
+                  const pc = createPeerConnection();
+                  const offer = await pc.createOffer({
+                    offerToReceiveAudio: true,
+                    offerToReceiveVideo: true,
+                  });
+                  await pc.setLocalDescription(offer);
+                  sendWs({ type: "webrtc-offer", sdp: offer });
+                } catch {
+                  // Ignore if no media
+                }
+              }
+              break;
+            }
+            case "peer-left": {
+              if (msg.presence) {
+                setPresence(msg.presence as { callerOnline: boolean; expertOnline: boolean });
+              }
+              setHasRemoteMedia(false);
+              break;
+            }
+            case "webrtc-offer": {
+              try {
+                const pc = createPeerConnection();
+                await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp as RTCSessionDescriptionInit));
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+                sendWs({ type: "webrtc-answer", sdp: answer });
+              } catch {
+                // Ignore
+              }
+              break;
+            }
+            case "webrtc-answer": {
+              try {
+                const pc = pcRef.current;
+                if (pc) {
+                  await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp as RTCSessionDescriptionInit));
+                }
+              } catch {
+                // Ignore
+              }
+              break;
+            }
+            case "webrtc-ice": {
+              try {
+                const pc = createPeerConnection();
+                if (msg.candidate) {
+                  await pc.addIceCandidate(new RTCIceCandidate(msg.candidate as RTCIceCandidateInit));
+                }
+              } catch {
+                // Ignore
+              }
+              break;
+            }
+            case "call-started":
+            case "session-updated": {
+              setSession(msg.session as CallSession);
+              break;
+            }
+            case "meter-tick": {
+              setNextTickIn(Number(msg.nextTickIn ?? 10));
+              setSession((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      elapsedSeconds: Number(msg.elapsedSeconds ?? prev.elapsedSeconds),
+                      totalPaidTokens: Number(msg.totalPaidTokens ?? prev.totalPaidTokens),
+                      budgetCapTokens: Number(msg.budgetCapTokens ?? prev.budgetCapTokens),
+                    }
+                  : prev
+              );
+              break;
+            }
+            case "payment-settled": {
+              const tick = msg.tick as PaymentTick;
+              setSession(msg.session as CallSession);
+              setLastSettledId(tick.paymentHash);
+              setPendingInvoice(null);
+              break;
+            }
+            case "invoice-request": {
+              setPendingInvoice({
+                tickNumber: Number(msg.tickNumber),
+                invoiceAddress: String(msg.invoiceAddress),
+                paymentHash: String(msg.paymentHash),
+                amountTokens: Number(msg.amountTokens),
+                asset: (msg.asset === "RUSD" ? "RUSD" : "CKB") as AssetKind,
+              });
+              break;
+            }
+            case "call-paused": {
+              setSession(msg.session as CallSession);
+              setPendingInvoice(null);
+              // Mute local tracks while paused so neither side talks unpaid
+              localStreamRef.current?.getAudioTracks().forEach((t) => {
+                t.enabled = false;
+              });
+              setMicEnabled(false);
+              break;
+            }
+            case "call-ended": {
+              setSession(msg.session as CallSession);
+              setPendingInvoice(null);
+              localStreamRef.current?.getTracks().forEach((t) => t.stop());
+              pcRef.current?.close();
+              break;
+            }
+          }
+        };
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : "Could not load session");
+          setLoading(false);
+        }
+      }
+    }
+
+    void connect();
+
+    return () => {
+      active = false;
+      ws?.close();
+    };
+  }, [sessionId, role, createPeerConnection, sendWs]);
+
