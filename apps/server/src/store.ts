@@ -103,3 +103,149 @@ const DEFAULT_EXPERTS: ExpertProfile[] = [
     createdAt: "2026-12-15T12:05:00.000Z",
   },
   {
+    id: "exp_zara",
+    slug: "zara-product-design",
+    name: "Zara Mensah",
+    title: "Fintech Product & UX Advisor",
+    bio: "Rapid pitch deck critiques, onboarding teardowns, and stablecoin checkout flows billed in RUSD over Fiber channels.",
+    asset: "RUSD",
+    ratePerMinute: 0.6,
+    tickIntervalSec: 10,
+    createdAt: "2026-12-15T12:10:00.000Z",
+  },
+];
+
+class Store {
+  private data: PersistedData = { experts: {}, sessions: {} };
+
+  constructor() {
+    this.load();
+  }
+
+  private load() {
+    try {
+      if (fs.existsSync(DATA_FILE)) {
+        const raw = fs.readFileSync(DATA_FILE, "utf-8");
+        const parsed = JSON.parse(raw) as PersistedData;
+        this.data = {
+          experts: parsed.experts ?? {},
+          sessions: parsed.sessions ?? {},
+        };
+      }
+    } catch {
+      this.data = { experts: {}, sessions: {} };
+    }
+
+    if (Object.keys(this.data.experts).length === 0) {
+      for (const exp of DEFAULT_EXPERTS) {
+        this.data.experts[exp.slug] = exp;
+      }
+      this.save();
+    }
+  }
+
+  save() {
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(DATA_FILE, JSON.stringify(this.data, null, 2));
+    } catch (err) {
+      console.error("Failed to persist store:", err);
+    }
+  }
+
+  listExperts(): ExpertProfile[] {
+    return Object.values(this.data.experts).sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt)
+    );
+  }
+
+  getExpertBySlug(slug: string): ExpertProfile | undefined {
+    return this.data.experts[slug];
+  }
+
+  createExpert(input: {
+    name: string;
+    title: string;
+    bio: string;
+    asset: AssetKind;
+    ratePerMinute: number;
+    tickIntervalSec?: number;
+    expertRpcUrl?: string;
+  }): ExpertProfile {
+    const baseSlug = input.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 28);
+    const suffix = crypto.randomBytes(2).toString("hex");
+    const slug = `${baseSlug || "expert"}-${suffix}`;
+
+    const expert: ExpertProfile = {
+      id: "exp_" + crypto.randomBytes(4).toString("hex"),
+      slug,
+      name: input.name.trim(),
+      title: input.title.trim() || "Independent Expert",
+      bio:
+        input.bio.trim() ||
+        "Live 1-on-1 metered consultation settled every 10 seconds over Nervos Fiber Network.",
+      asset: input.asset === "RUSD" ? "RUSD" : "CKB",
+      ratePerMinute: Math.max(0.06, Number(input.ratePerMinute) || 6),
+      tickIntervalSec: Math.max(5, Math.min(60, Math.round(input.tickIntervalSec ?? 10))),
+      expertRpcUrl: input.expertRpcUrl?.trim() || undefined,
+      createdAt: new Date().toISOString(),
+    };
+
+    this.data.experts[slug] = expert;
+    this.save();
+    return expert;
+  }
+
+  createSession(input: {
+    expert: ExpertProfile;
+    callerName: string;
+    budgetCapTokens: number;
+    paymentMode: PaymentMode;
+  }): CallSession {
+    const id = "clk_" + crypto.randomBytes(5).toString("hex");
+    const tickAmountTokens = Number(
+      ((input.expert.ratePerMinute / 60) * input.expert.tickIntervalSec).toFixed(6)
+    );
+    const session: CallSession = {
+      id,
+      expertId: input.expert.id,
+      expertSlug: input.expert.slug,
+      expertName: input.expert.name,
+      expertTitle: input.expert.title,
+      callerName: input.callerName.trim() || "Caller",
+      asset: input.expert.asset,
+      ratePerMinute: input.expert.ratePerMinute,
+      tickIntervalSec: input.expert.tickIntervalSec,
+      tickAmountTokens,
+      budgetCapTokens: Math.max(tickAmountTokens, Number(input.budgetCapTokens) || tickAmountTokens * 6),
+      paymentMode: input.paymentMode === "browser_wasm" ? "browser_wasm" : "node_rpc",
+      status: "waiting",
+      elapsedSeconds: 0,
+      billedSeconds: 0,
+      totalPaidTokens: 0,
+      totalFeesTokens: 0,
+      ticks: [],
+      createdAt: new Date().toISOString(),
+    };
+
+    this.data.sessions[id] = session;
+    this.save();
+    return session;
+  }
+
+  getSession(id: string): CallSession | undefined {
+    return this.data.sessions[id];
+  }
+
+  listSessions(): CallSession[] {
+    return Object.values(this.data.sessions).sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt)
+    );
+  }
+}
+
+export const store = new Store();
