@@ -83,3 +83,14 @@ cd apps/web && npm install && npm run dev
 | `apps/server` | `EXPERT_FIBER_RPC_URL` | `http://127.0.0.1:8237` | Expert `fnn` JSON-RPC URL |
 | `apps/web` | `NEXT_PUBLIC_API_URL` | `http://127.0.0.1:4000` | Clocked backend HTTP URL |
 | `apps/web` | `NEXT_PUBLIC_WS_URL` | `ws://127.0.0.1:4000` | Clocked backend WebSocket URL |
+
+---
+
+## User Flow
+
+1. **Expert** creates a shareable booking link (`/book/[slug]`) with their rate in `CKB` or `RUSD`.
+2. **Caller** opens the link, inspects live Fiber Testnet channel liquidity, sets a spending cap (e.g. `30 sec`, `1 min`, `2 min`), and enters the room.
+3. Click **"Open Expert Tab"** to view both sides of the live WebRTC call side by side.
+4. Click **"Start Metered Call"** — a real Fiber Testnet payment settles immediately and every 10 seconds (~170ms latency), updating both screens and live channel balances.
+5. When the spending cap is reached, the call **auto-pauses** until topped up.
+6. Click **"Hang Up"** — the meter stops instantly and generates a shareable **Cryptographic Receipt** (`/receipt/[sessionId]`) with every `payment_hash`, `payment_preimage`, and CKB Pudge Explorer link.
