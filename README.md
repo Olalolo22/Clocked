@@ -14,3 +14,15 @@ Built for the **Nervos Community Catalyst — "Show Me the Use Case" Fiber Netwo
 
 ---
 
+## Transparency: Real vs. Simulated
+
+- **Zero mocked or simulated payments.** Every single 10-second tick generates a real `new_invoice` on the Expert's Fiber Testnet node (`currency: "Fibt"`) and executes a real `send_payment` over a funded `ChannelReady` channel on **CKB Pudge Testnet** (`fnn v0.10.1`).
+- **Dual Real Fiber Execution Modes**:
+  - **Connected Testnet `fnn` Nodes (JSON-RPC)**: Uses live `fnn v0.10.1` nodes connected on CKB Pudge Testnet (supports both **CKB** and **RUSD xUDT** channels).
+  - **Self-Custodial Browser Fiber WASM Node (`@fiber-pay/react` + `@nervosnetwork/fiber-js`)**: Callers can boot a full Fiber WASM node directly inside the browser (Passkey or Password) to auto-pay incoming 10-second invoices.
+- **Real WebRTC Audio/Video**: Peer-to-peer `RTCPeerConnection` audio/video over WebSocket signaling (gracefully falls back to studio signal mode on devices without camera/mic permissions).
+
+---
+
+## Architecture
+
