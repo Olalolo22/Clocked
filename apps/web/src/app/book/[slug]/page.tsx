@@ -143,3 +143,133 @@ export default function BookExpertPage() {
           {/* Expert header */}
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#F0EDE6] pb-6">
             <div>
+              <p className="font-mono text-[11px] uppercase tracking-wider text-[#0D7A5F]">
+                Live Metered Call · {expert.asset} over Fiber
+              </p>
+              <h1 className="mt-1 font-serif text-4xl tracking-tight text-[#141413]">
+                {expert.name}
+              </h1>
+              <p className="mt-0.5 text-sm font-medium text-[#57544E]">{expert.title}</p>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#57544E]">{expert.bio}</p>
+            </div>
+
+            <div className="rounded-xl border border-[#E6E3DC] bg-[#FAF9F6] px-4 py-3 text-right">
+              <div className="font-mono text-2xl font-semibold tabular-nums text-[#141413]">
+                {formatTokens(expert.ratePerMinute, expert.asset)}
+                <span className="text-xs font-normal text-[#8A867E]">/min</span>
+              </div>
+              <div className="mt-0.5 font-mono text-xs tabular-nums text-[#0D7A5F]">
+                {formatTokens(tickAmount, expert.asset)} / {expert.tickIntervalSec}s tick
+              </div>
+            </div>
+          </div>
+
+          <form onSubmit={handleStartSession} className="mt-6 space-y-6">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#57544E]">
+                Your Name
+              </label>
+              <input
+                id="caller-name-input"
+                type="text"
+                required
+                value={callerName}
+                onChange={(e) => setCallerName(e.target.value)}
+                className="w-full rounded-lg border border-[#E6E3DC] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#141413] focus:border-[#141413] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            {/* Session Spending Cap */}
+            <div>
+              <div className="mb-2 flex items-baseline justify-between">
+                <label className="text-xs font-semibold uppercase tracking-wider text-[#57544E]">
+                  Session Spending Cap
+                </label>
+                <span className="font-mono text-sm font-semibold tabular-nums text-[#141413]">
+                  {formatTokens(budgetCap, expert.asset)}{" "}
+                  <span className="text-xs font-normal text-[#8A867E]">
+                    ({minutesCap} min max)
+                  </span>
+                </span>
+              </div>
+
+              <div className="grid grid-cols-4 gap-2">
+                {[0.5, 1, 2, 5].map((mins) => (
+                  <button
+                    key={mins}
+                    type="button"
+                    onClick={() => setMinutesCap(mins)}
+                    className={`rounded-lg border px-3 py-2 text-center font-mono text-xs transition ${
+                      minutesCap === mins
+                        ? "border-[#141413] bg-[#141413] font-semibold text-white"
+                        : "border-[#E6E3DC] bg-[#FAF9F6] text-[#141413] hover:border-[#CFCBC2]"
+                    }`}
+                  >
+                    <div>{mins === 0.5 ? "30 sec" : `${mins} min`}</div>
+                    <div
+                      className={`mt-0.5 text-[10px] ${
+                        minutesCap === mins ? "text-white/75" : "text-[#8A867E]"
+                      }`}
+                    >
+                      {formatTokens(expert.ratePerMinute * mins, expert.asset)}
+                    </div>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-[#57544E]">
+                You only pay for the exact 10-second intervals talked. When your cap is reached, the
+                call automatically pauses so you never overspend.
+              </p>
+            </div>
+
+            {/* Payment Execution Mode */}
+            <div>
+              <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#57544E]">
+                Fiber Payment Node
+              </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMode("node_rpc")}
+                  className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition ${
+                    paymentMode === "node_rpc"
+                      ? "border-[#0D7A5F] bg-[#0D7A5F]/5"
+                      : "border-[#E6E3DC] bg-white hover:border-[#CFCBC2]"
+                  }`}
+                >
+                  <Server className="mt-0.5 h-4 w-4 shrink-0 text-[#0D7A5F]" />
+                  <div>
+                    <div className="text-xs font-semibold text-[#141413]">
+                      Live Testnet fnn Node (RPC)
+                    </div>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-[#57544E]">
+                      Streams real payments over the connected CKB Pudge Testnet channel (
+                      <span className="font-mono font-medium text-[#141413]">
+                        {callerBalance.toFixed(2)} {expert.asset}
+                      </span>{" "}
+                      available).
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPaymentMode("browser_wasm")}
+                  className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition ${
+                    paymentMode === "browser_wasm"
+                      ? "border-[#0D7A5F] bg-[#0D7A5F]/5"
+                      : "border-[#E6E3DC] bg-white hover:border-[#CFCBC2]"
+                  }`}
+                >
+                  <Cpu className="mt-0.5 h-4 w-4 shrink-0 text-[#0D7A5F]" />
+                  <div>
+                    <div className="text-xs font-semibold text-[#141413]">
+                      Browser Fiber WASM Node
+                    </div>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-[#57544E]">
+                      Self-custodial <span className="font-mono">@fiber-pay/react</span> node in
+                      your browser auto-pays each 10s invoice directly.
+                    </p>
+                  </div>
+                </button>
+              </div>
