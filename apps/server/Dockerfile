@@ -1,9 +1,9 @@
 FROM node:22-bookworm-slim AS builder
 WORKDIR /app
-COPY package*.json ./
+COPY apps/server/package*.json ./
 RUN npm ci
-COPY tsconfig.json ./
-COPY src ./src
+COPY apps/server/tsconfig.json ./
+COPY apps/server/src ./src
 RUN npm run build
 
 FROM node:22-bookworm-slim
@@ -22,10 +22,10 @@ RUN mkdir -p /opt/fiber && \
       -o /opt/fiber/config.testnet.yml
 
 WORKDIR /app
-COPY package*.json ./
+COPY apps/server/package*.json ./
 RUN npm ci --omit=dev
 COPY --from=builder /app/dist ./dist
-COPY entrypoint.sh /opt/fiber/entrypoint.sh
+COPY apps/server/entrypoint.sh /opt/fiber/entrypoint.sh
 RUN chmod +x /opt/fiber/entrypoint.sh
 
 ENV PORT=4000
