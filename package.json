@@ -1,0 +1,13 @@
+{
+  "name": "clocked",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Clocked — Pay-per-second expert calls powered by Nervos CKB Fiber Network",
+  "scripts": {
+    "dev": "npm run dev --prefix apps/server & npm run dev --prefix apps/web",
+    "dev:server": "npm run dev --prefix apps/server",
+    "dev:web": "npm run dev --prefix apps/web",
+    "build": "npm run build --prefix apps/server && npm run build --prefix apps/web",
+    "verify:fiber": "node scripts/verify-fiber-stream.mjs"
+  }
+}
