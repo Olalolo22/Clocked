@@ -61,6 +61,8 @@ export interface CallSession {
   totalFeesTokens: number;
   channelId?: string | null;
   fundingTxHash?: string | null;
+  settlementTxHash?: string | null;
+  settledOnChainAt?: string | null;
   callerPubkey?: string | null;
   expertPubkey?: string | null;
   callerChannelBalance?: number | null;
@@ -85,11 +87,11 @@ const DEFAULT_EXPERTS: ExpertProfile[] = [
     slug: "amara-ckb-auditor",
     name: "Amara Okafor",
     title: "CKB & Fiber Protocol Engineer",
-    bio: "Smart contract reviews, xUDT cell architecture, and Fiber payment channel debugging. Pay only for the seconds we spend solving your blocker.",
+    bio: "Smart contract reviews, xUDT cell architecture, and Fiber payment channel debugging. Pay only for the 10-second intervals we spend solving your blocker.",
     asset: "CKB",
     ratePerMinute: 6,
     tickIntervalSec: 10,
-    createdAt: "2026-12-15T12:00:00.000Z",
+    createdAt: "2026-12-15T12:10:00.000Z",
   },
   {
     id: "exp_kenji",
@@ -107,11 +109,11 @@ const DEFAULT_EXPERTS: ExpertProfile[] = [
     slug: "zara-product-design",
     name: "Zara Mensah",
     title: "Fintech Product & UX Advisor",
-    bio: "Rapid pitch deck critiques, onboarding teardowns, and stablecoin checkout flows billed in RUSD over Fiber channels.",
+    bio: "Rapid pitch deck critiques, onboarding teardowns, and stablecoin checkout flows billed in RUSD via Browser Fiber WASM channels.",
     asset: "RUSD",
     ratePerMinute: 0.6,
     tickIntervalSec: 10,
-    createdAt: "2026-12-15T12:10:00.000Z",
+    createdAt: "2026-12-15T12:00:00.000Z",
   },
 ];
 

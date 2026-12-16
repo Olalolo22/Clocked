@@ -645,6 +645,50 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { session });
     }
 
+    // Cooperative channel close / L1 cash-out for Expert
+    const cashoutMatch = pathname.match(/^\/api\/sessions\/([^/]+)\/cashout$/);
+    if (req.method === "POST" && cashoutMatch) {
+      const session = store.getSession(decodeURIComponent(cashoutMatch[1]));
+      if (!session) return sendJson(res, 404, { error: "Session not found" });
+      if (!session.channelId) {
+        return sendJson(res, 400, { error: "No Fiber channel associated with this session." });
+      }
+      const body = await readJsonBody(req);
+      const expert = store.getExpertBySlug(session.expertSlug);
+      const activeExpertFiber = expert?.expertRpcUrl
+        ? new FiberRpcClient(expert.expertRpcUrl, "custom-expert-fnn")
+        : expertFiber;
+
+      const expertInfo = await activeExpertFiber.nodeInfo();
+      const closeScript = {
+        ...expertInfo.default_funding_lock_script,
+        ...(typeof body.lockArgs === "string" && body.lockArgs.startsWith("0x")
+          ? { args: body.lockArgs }
+          : {}),
+      };
+
+      const shutdownRes = await activeExpertFiber.shutdownChannel({
+        channelId: session.channelId,
+        closeScript,
+      });
+
+      let txHash = shutdownRes?.tx_hash ?? null;
+      if (!txHash) {
+        await new Promise((r) => setTimeout(r, 1200));
+        const channels = await activeExpertFiber.listChannels();
+        const found = channels.find((c) => c.channel_id === session.channelId) as
+          | (typeof channels[number] & { shutdown_transaction_hash?: string | null })
+          | undefined;
+        txHash = found?.shutdown_transaction_hash ?? null;
+      }
+
+      session.settlementTxHash = txHash;
+      session.settledOnChainAt = new Date().toISOString();
+      store.save();
+
+      return sendJson(res, 200, { session, txHash });
+    }
+
     return sendJson(res, 404, { error: "Not found" });
   } catch (err) {
     console.error("HTTP error:", err);

@@ -27,6 +27,8 @@ export default function ReceiptPage() {
   const [session, setSession] = useState<CallSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [cashingOut, setCashingOut] = useState(false);
+  const [cashoutError, setCashoutError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -47,6 +49,30 @@ export default function ReceiptPage() {
       active = false;
     };
   }, [sessionId]);
+
+  async function handleCashOut() {
+    if (!session) return;
+    if (
+      !window.confirm(
+        "Cooperatively close this Fiber channel on CKB Pudge Testnet and settle balances on-chain to L1?"
+      )
+    ) {
+      return;
+    }
+    setCashingOut(true);
+    setCashoutError(null);
+    try {
+      const res = await apiFetch<{ session: CallSession; txHash: string | null }>(
+        `/api/sessions/${encodeURIComponent(session.id)}/cashout`,
+        { method: "POST", body: JSON.stringify({}) }
+      );
+      setSession(res.session);
+    } catch (err) {
+      setCashoutError(err instanceof Error ? err.message : "Channel shutdown failed");
+    } finally {
+      setCashingOut(false);
+    }
+  }
 
   function downloadProofJson() {
     if (!session) return;
@@ -165,7 +191,7 @@ export default function ReceiptPage() {
             </div>
             <div className="rounded-xl border border-[#E6E3DC] bg-[#FAF9F6] p-3.5">
               <div className="text-[11px] uppercase tracking-wider text-[#8A867E]">
-                Billed Seconds
+                Billed ({session.tickIntervalSec}s ticks)
               </div>
               <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#141413]">
                 {session.billedSeconds}s
@@ -187,25 +213,61 @@ export default function ReceiptPage() {
             </div>
           </div>
 
-          {/* On-chain Channel Anchor */}
+          {/* On-chain Channel Anchor & L1 Cash-Out */}
           {session.channelId && (
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0D7A5F]/25 bg-[#0D7A5F]/5 px-4 py-3 text-xs">
-              <div className="flex items-center gap-2 text-[#0D7A5F]">
-                <ShieldCheck className="h-4 w-4 shrink-0" />
-                <span className="font-mono">
-                  Fiber Channel {shortHash(session.channelId, 14, 10)} (CKB Pudge Testnet)
-                </span>
+            <div className="mt-6 space-y-2 rounded-xl border border-[#0D7A5F]/25 bg-[#0D7A5F]/5 px-4 py-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-[#0D7A5F]">
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span className="font-mono">
+                    Fiber Channel {shortHash(session.channelId, 14, 10)} (CKB Pudge Testnet)
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {session.fundingTxHash && (
+                    <a
+                      href={pudgeExplorerTxUrl(session.fundingTxHash)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-mono font-medium text-[#0D7A5F] underline underline-offset-2"
+                    >
+                      Funding tx
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                  {!session.settledOnChainAt && (
+                    <button
+                      id="cashout-l1-button"
+                      type="button"
+                      disabled={cashingOut}
+                      onClick={() => void handleCashOut()}
+                      className="rounded-lg bg-[#141413] px-3 py-1.5 font-sans text-[11px] font-semibold text-white transition hover:bg-[#0D7A5F] disabled:opacity-60"
+                    >
+                      {cashingOut ? "Closing channel…" : "Settle & Cash Out to CKB L1"}
+                    </button>
+                  )}
+                </div>
               </div>
-              {session.fundingTxHash && (
-                <a
-                  href={pudgeExplorerTxUrl(session.fundingTxHash)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-mono font-medium text-[#0D7A5F] underline underline-offset-2"
-                >
-                  Inspect on-chain funding tx
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
+
+              {session.settledOnChainAt && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#0D7A5F]/20 pt-2 font-mono text-[11px] text-[#0D7A5F]">
+                  <span>✓ Channel cooperatively closed & settled to L1</span>
+                  {session.settlementTxHash && (
+                    <a
+                      href={pudgeExplorerTxUrl(session.settlementTxHash)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 underline underline-offset-2"
+                    >
+                      L1 Settlement tx ({shortHash(session.settlementTxHash, 10, 6)})
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              )}
+
+              {cashoutError && (
+                <p className="text-[11px] text-[#B42318]">{cashoutError}</p>
               )}
             </div>
           )}

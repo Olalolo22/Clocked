@@ -56,6 +56,8 @@ export interface CallSession {
   totalFeesTokens: number;
   channelId?: string | null;
   fundingTxHash?: string | null;
+  settlementTxHash?: string | null;
+  settledOnChainAt?: string | null;
   callerPubkey?: string | null;
   expertPubkey?: string | null;
   callerChannelBalance?: number | null;

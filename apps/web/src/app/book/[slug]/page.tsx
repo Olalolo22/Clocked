@@ -49,6 +49,12 @@ export default function BookExpertPage() {
         if (active) {
           setExpert(expRes.expert);
           setHealth(healthRes);
+          if (
+            expRes.expert.asset === "RUSD" &&
+            (healthRes?.nodes.caller.rusdLocalBalance ?? 0) <= 0
+          ) {
+            setPaymentMode("browser_wasm");
+          }
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Expert not found");

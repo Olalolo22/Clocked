@@ -259,4 +259,18 @@ export class FiberRpcClient {
   }> {
     return this.call("get_invoice", [{ payment_hash: paymentHash }]);
   }
+
+  async shutdownChannel(opts: {
+    channelId: string;
+    closeScript: UdtTypeScript;
+    feeRate?: string;
+  }): Promise<{ tx_hash?: string }> {
+    return this.call("shutdown_channel", [
+      {
+        channel_id: opts.channelId,
+        close_script: opts.closeScript,
+        fee_rate: opts.feeRate ?? "0x3FC",
+      },
+    ]);
+  }
 }
