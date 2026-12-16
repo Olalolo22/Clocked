@@ -173,3 +173,93 @@ export default function HomePage() {
               </div>
             </div>
             <div className="flex items-start gap-3.5 rounded-xl border border-[#E6E3DC] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+              <Timer className="mt-0.5 h-4 w-4 shrink-0 text-[#0D7A5F]" />
+              <div>
+                <h2 className="text-sm font-semibold text-[#141413]">Live WebRTC + Receipts</h2>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#57544E]">
+                  Peer-to-peer audio/video with a synchronized meter on both screens and a
+                  cryptographic receipt on hang-up.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Directory + Expert Link Creator */}
+        <section id="experts" className="mt-16 grid gap-8 lg:grid-cols-12">
+          {/* Experts List */}
+          <div className="lg:col-span-7">
+            <div className="mb-4 flex items-baseline justify-between">
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight text-[#141413]">
+                  Available Experts
+                </h2>
+                <p className="text-xs text-[#57544E]">
+                  Pick a profile to fund a session cap and launch a live metered call.
+                </p>
+              </div>
+              <span className="font-mono text-xs text-[#8A867E]">
+                {experts.length} {experts.length === 1 ? "link" : "links"}
+              </span>
+            </div>
+
+            {loading ? (
+              <div className="space-y-3">
+                {[1, 2, 3].map((n) => (
+                  <div
+                    key={n}
+                    className="h-32 animate-pulse rounded-xl border border-[#E6E3DC] bg-white"
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {experts.map((exp) => {
+                  const per10s = (exp.ratePerMinute / 60) * exp.tickIntervalSec;
+                  return (
+                    <article
+                      key={exp.id}
+                      className="group rounded-xl border border-[#E6E3DC] bg-white p-5 transition hover:border-[#CFCBC2] hover:shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-base font-semibold text-[#141413]">{exp.name}</h3>
+                            <span className="rounded bg-[#F3F1EC] px-2 py-0.5 font-mono text-[11px] font-medium text-[#57544E]">
+                              {exp.asset}
+                            </span>
+                          </div>
+                          <p className="text-xs font-medium text-[#0D7A5F]">{exp.title}</p>
+                          <p className="mt-2 text-xs leading-relaxed text-[#57544E]">{exp.bio}</p>
+                        </div>
+
+                        <div className="shrink-0 text-right">
+                          <div className="font-mono text-lg font-semibold tabular-nums text-[#141413]">
+                            {formatTokens(exp.ratePerMinute, exp.asset)}
+                            <span className="text-xs font-normal text-[#8A867E]">/min</span>
+                          </div>
+                          <div className="font-mono text-[11px] tabular-nums text-[#57544E]">
+                            {formatTokens(per10s, exp.asset)} every {exp.tickIntervalSec}s
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0EDE6] pt-3.5">
+                        <button
+                          type="button"
+                          onClick={() => copyBookingLink(exp.slug)}
+                          className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#57544E] transition hover:text-[#141413]"
+                        >
+                          {copiedSlug === exp.slug ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-[#0D7A5F]" />
+                              Copied /book/{exp.slug}
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              /book/{exp.slug}
+                            </>
+                          )}
+                        </button>
+
