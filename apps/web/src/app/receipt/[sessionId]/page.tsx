@@ -168,3 +168,68 @@ export default function ReceiptPage() {
                 Billed Seconds
               </div>
               <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#141413]">
+                {session.billedSeconds}s
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E6E3DC] bg-[#FAF9F6] p-3.5">
+              <div className="text-[11px] uppercase tracking-wider text-[#8A867E]">Rate</div>
+              <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#141413]">
+                {formatTokens(session.ratePerMinute, session.asset)}/m
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E6E3DC] bg-[#FAF9F6] p-3.5">
+              <div className="text-[11px] uppercase tracking-wider text-[#8A867E]">
+                Total Fiber Fees
+              </div>
+              <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#141413]">
+                {session.totalFeesTokens.toFixed(6)}
+              </div>
+            </div>
+          </div>
+
+          {/* On-chain Channel Anchor */}
+          {session.channelId && (
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0D7A5F]/25 bg-[#0D7A5F]/5 px-4 py-3 text-xs">
+              <div className="flex items-center gap-2 text-[#0D7A5F]">
+                <ShieldCheck className="h-4 w-4 shrink-0" />
+                <span className="font-mono">
+                  Fiber Channel {shortHash(session.channelId, 14, 10)} (CKB Pudge Testnet)
+                </span>
+              </div>
+              {session.fundingTxHash && (
+                <a
+                  href={pudgeExplorerTxUrl(session.fundingTxHash)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-mono font-medium text-[#0D7A5F] underline underline-offset-2"
+                >
+                  Inspect on-chain funding tx
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </div>
+          )}
+
+          {/* Tick-by-tick Payment Proofs */}
+          <div className="mt-8">
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#57544E]">
+              Cryptographic Tick Ledger ({session.ticks.length} off-chain Fiber HTLCs)
+            </h2>
+            <div className="overflow-x-auto rounded-xl border border-[#E6E3DC]">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#E6E3DC] bg-[#FAF9F6] font-mono text-[11px] text-[#8A867E]">
+                  <tr>
+                    <th className="px-3.5 py-2.5 font-medium">Tick</th>
+                    <th className="px-3.5 py-2.5 font-medium">Amount</th>
+                    <th className="px-3.5 py-2.5 font-medium">Payment Hash</th>
+                    <th className="px-3.5 py-2.5 font-medium">Preimage Proof</th>
+                    <th className="px-3.5 py-2.5 font-medium">Latency</th>
+                    <th className="px-3.5 py-2.5 text-right font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F0EDE6] font-mono text-[11px]">
+                  {session.ticks.map((tick) => (
+                    <tr key={`${tick.tickNumber}-${tick.paymentHash}`}>
+                      <td className="px-3.5 py-2.5 font-semibold text-[#141413]">
+                        #{tick.tickNumber}
+                      </td>
