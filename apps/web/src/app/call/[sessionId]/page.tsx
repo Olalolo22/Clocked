@@ -878,3 +878,75 @@ export default function LiveCallPage() {
                     <div className="text-[10px] text-[#8A867E]">Expert Channel Bal</div>
                     <div className="font-semibold tabular-nums text-[#0D7A5F]">
                       {session.expertChannelBalance != null
+                        ? formatTokens(session.expertChannelBalance, session.asset)
+                        : "—"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Live Fiber Settlement Feed */}
+          <div className="flex flex-1 flex-col rounded-2xl border border-[#E6E3DC] bg-white p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#57544E]">
+                Live Fiber Settlement Feed
+              </h2>
+              <span className="font-mono text-[11px] text-[#8A867E]">
+                {session.ticks.length} {session.ticks.length === 1 ? "tick" : "ticks"}
+              </span>
+            </div>
+
+            {session.ticks.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#E6E3DC] bg-[#FAF9F6] p-6 text-center text-xs text-[#8A867E]">
+                <Zap className="mb-2 h-5 w-5 text-[#CFCBC2]" />
+                Click <strong className="text-[#141413]">Start Metered Call</strong> to stream real
+                10-second Fiber Testnet payments.
+              </div>
+            ) : (
+              <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
+                {[...session.ticks].reverse().map((tick) => (
+                  <div
+                    key={`${tick.tickNumber}-${tick.paymentHash}`}
+                    className="flex items-center justify-between rounded-xl border border-[#E6E3DC] bg-[#FAF9F6] px-3.5 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-semibold text-[#141413]">
+                          Tick #{tick.tickNumber}
+                        </span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-medium ${
+                            tick.status === "settled"
+                              ? "bg-[#0D7A5F]/10 text-[#0D7A5F]"
+                              : "bg-[#B42318]/10 text-[#B42318]"
+                          }`}
+                        >
+                          {tick.status === "settled" ? `✓ ${tick.latencyMs}ms` : "Failed"}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 truncate font-mono text-[10px] text-[#8A867E]">
+                        hash: {shortHash(tick.paymentHash, 14, 8)}
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 text-right font-mono">
+                      <div className="font-semibold tabular-nums text-[#141413]">
+                        {role === "caller" ? "-" : "+"}
+                        {formatTokens(tick.amountTokens, tick.asset)}
+                      </div>
+                      <div className="text-[10px] text-[#8A867E]">
+                        fee: {tick.feeTokens.toFixed(6)}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </aside>
+      </main>
+    </div>
+  );
+}
