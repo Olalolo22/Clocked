@@ -158,3 +158,158 @@ async function syncSessionChannelState(session: CallSession) {
   } catch (err) {
     console.warn("Could not sync Fiber channel state:", err instanceof Error ? err.message : err);
   }
+}
+
+function stopRoomTimer(room: ActiveRoom) {
+  if (room.timer) {
+    clearInterval(room.timer);
+    room.timer = null;
+  }
+  if (room.pendingBrowserTick) {
+    clearTimeout(room.pendingBrowserTick.timeoutHandle);
+    room.pendingBrowserTick = undefined;
+  }
+}
+
+function pauseCall(
+  room: ActiveRoom,
+  session: CallSession,
+  status: "paused_low_balance" | "paused_payment_failed",
+  reason: string
+) {
+  stopRoomTimer(room);
+  room.tickInFlight = false;
+  session.status = status;
+  session.pauseReason = reason;
+  store.save();
+  broadcast(room, {
+    type: "call-paused",
+    status,
+    reason,
+    session,
+  });
+}
+
+async function executeStreamingTick(room: ActiveRoom, session: CallSession) {
+  if (room.tickInFlight || session.status !== "active") return;
+  room.tickInFlight = true;
+
+  try {
+    const nextTotal = Number((session.totalPaidTokens + session.tickAmountTokens).toFixed(6));
+    if (nextTotal > session.budgetCapTokens + 1e-9) {
+      pauseCall(
+        room,
+        session,
+        "paused_low_balance",
+        `Session spending cap (${session.budgetCapTokens} ${session.asset}) reached. Top up cap to resume.`
+      );
+      return;
+    }
+
+    const tickNumber = session.ticks.filter((t) => t.status === "settled").length + 1;
+    const expert = store.getExpertBySlug(session.expertSlug);
+    const activeExpertFiber = expert?.expertRpcUrl
+      ? new FiberRpcClient(expert.expertRpcUrl, "custom-expert-fnn")
+      : expertFiber;
+
+    // 1. Generate a REAL Fiber Testnet invoice on the Expert's node
+    const invoice = await activeExpertFiber.newInvoice({
+      amountTokens: session.tickAmountTokens,
+      asset: session.asset,
+      description: `Clocked call ${session.id} · tick #${tickNumber} (${session.tickIntervalSec}s)`,
+      expirySeconds: 120,
+    });
+
+    const paymentHash = invoice.invoice.data.payment_hash;
+
+    if (session.paymentMode === "browser_wasm") {
+      // Send real Fiber invoice to Caller's Browser WASM Fiber node to pay
+      const startedAt = Date.now();
+      const delivered = sendToRole(room, "caller", {
+        type: "invoice-request",
+        tickNumber,
+        amountTokens: session.tickAmountTokens,
+        asset: session.asset,
+        invoiceAddress: invoice.invoice_address,
+        paymentHash,
+      });
+
+      if (!delivered) {
+        pauseCall(
+          room,
+          session,
+          "paused_payment_failed",
+          "Caller browser Fiber node disconnected before tick invoice could be settled."
+        );
+        return;
+      }
+
+      const timeoutHandle = setTimeout(() => {
+        if (room.pendingBrowserTick?.paymentHash === paymentHash) {
+          room.pendingBrowserTick = undefined;
+          pauseCall(
+            room,
+            session,
+            "paused_payment_failed",
+            "Browser Fiber WASM payment timed out waiting for settlement."
+          );
+        }
+      }, 15_000);
+
+      room.pendingBrowserTick = {
+        tickNumber,
+        paymentHash,
+        paymentPreimage: invoice.payment_preimage,
+        invoiceAddress: invoice.invoice_address,
+        amountTokens: session.tickAmountTokens,
+        startedAt,
+        timeoutHandle,
+      };
+      return;
+    }
+
+    // 2. node_rpc mode: Execute REAL send_payment from Caller's Fiber Testnet node
+    const payment = await callerFiber.sendPaymentAndWait(invoice.invoice_address, 15_000);
+
+    if (payment.status !== "Success") {
+      const failedTick: PaymentTick = {
+        tickNumber,
+        amountTokens: session.tickAmountTokens,
+        asset: session.asset,
+        invoiceAddress: invoice.invoice_address,
+        paymentHash: payment.payment_hash || paymentHash,
+        paymentPreimage: invoice.payment_preimage,
+        feeTokens: hexBaseUnitsToTokens(payment.fee),
+        latencyMs: payment.latencyMs ?? 0,
+        status: "failed",
+        error: payment.failed_error ?? `Payment ended with status ${payment.status}`,
+        createdAt: new Date().toISOString(),
+      };
+      session.ticks.push(failedTick);
+      pauseCall(
+        room,
+        session,
+        "paused_payment_failed",
+        `Real Fiber payment failed: ${failedTick.error}`
+      );
+      return;
+    }
+
+    const feeTokens = hexBaseUnitsToTokens(payment.fee);
+    const settledTick: PaymentTick = {
+      tickNumber,
+      amountTokens: session.tickAmountTokens,
+      asset: session.asset,
+      invoiceAddress: invoice.invoice_address,
+      paymentHash: payment.payment_hash,
+      paymentPreimage: invoice.payment_preimage,
+      feeTokens,
+      latencyMs: payment.latencyMs ?? 0,
+      status: "settled",
+      createdAt: new Date().toISOString(),
+      settledAt: new Date().toISOString(),
+    };
+
+    session.ticks.push(settledTick);
+    session.totalPaidTokens = Number((session.totalPaidTokens + settledTick.amountTokens).toFixed(6));
+    session.totalFeesTokens = Number((session.totalFeesTokens + feeTokens).toFixed(8));
