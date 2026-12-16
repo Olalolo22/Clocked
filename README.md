@@ -1,0 +1,16 @@
+# Clocked — Pay-Per-Second Expert Calls on Nervos Fiber Network
+
+> *"Book a tutor, dev, or consultant, pay by the second while you talk, and the meter stops the moment you hang up."*
+
+Built for the **Nervos Community Catalyst — "Show Me the Use Case" Fiber Network Product Hackathon**.
+
+---
+
+## Why Clocked Needs Fiber Network
+
+1. **Fixes two-way trust on live calls**: Today, callers pay upfront and risk a bad or short session, or experts talk first and risk not getting paid. With money streaming every 10 seconds over a Fiber payment channel, neither side is ever owed more than a few cents.
+2. **Impossible on cards or L1**: You cannot charge a credit card every 10 seconds, and settling on-chain every 10 seconds would drown in L1 fees and block latency. Fiber settles off-chain HTLC invoices in **~170–200ms** with near-zero fees.
+3. **Auto-pause protection + cryptographic receipts**: Callers set a strict session spending cap. If balance runs out mid-call, the call pauses automatically (muting tracks) until topped up. On hang-up, both parties get a verifiable receipt with every `payment_hash`, `payment_preimage`, and the on-chain CKB Pudge Testnet channel funding transaction.
+
+---
+
