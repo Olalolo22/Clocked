@@ -203,3 +203,60 @@ export class FiberRpcClient {
     description: string;
     expirySeconds?: number;
   }): Promise<FiberInvoiceResult> {
+    const preimage = "0x" + crypto.randomBytes(32).toString("hex");
+    const param: Record<string, unknown> = {
+      amount: tokensToHexBaseUnits(opts.amountTokens),
+      currency: "Fibt",
+      description: opts.description,
+      expiry: "0x" + (opts.expirySeconds ?? 300).toString(16),
+      final_cltv: "0x28",
+      payment_preimage: preimage,
+      hash_algorithm: "sha256",
+    };
+    if (opts.asset === "RUSD") {
+      param.udt_type_script = TESTNET_RUSD_SCRIPT;
+    }
+    const result = await this.call<Omit<FiberInvoiceResult, "payment_preimage">>(
+      "new_invoice",
+      [param]
+    );
+    return {
+      ...result,
+      payment_preimage: preimage,
+    };
+  }
+
+  async sendPaymentAndWait(invoiceAddress: string, timeoutMs = 15_000): Promise<FiberPaymentResult> {
+    const t0 = Date.now();
+    const initial = await this.call<FiberPaymentResult>("send_payment", [
+      { invoice: invoiceAddress },
+    ]);
+
+    let current = initial;
+    while (
+      (current.status === "Created" || current.status === "Inflight") &&
+      Date.now() - t0 < timeoutMs
+    ) {
+      await new Promise((r) => setTimeout(r, 150));
+      current = await this.call<FiberPaymentResult>("get_payment", [
+        { payment_hash: initial.payment_hash },
+      ]);
+    }
+
+    return {
+      ...current,
+      latencyMs: Date.now() - t0,
+    };
+  }
+
+  async getPayment(paymentHash: string): Promise<FiberPaymentResult> {
+    return this.call<FiberPaymentResult>("get_payment", [{ payment_hash: paymentHash }]);
+  }
+
+  async getInvoice(paymentHash: string): Promise<{
+    invoice_address: string;
+    status: "Open" | "Received" | "Paid" | "Expired" | "Cancelled";
+  }> {
+    return this.call("get_invoice", [{ payment_hash: paymentHash }]);
+  }
+}
