@@ -1,0 +1,85 @@
+import crypto from "node:crypto";
+
+export type AssetKind = "CKB" | "RUSD";
+
+export interface UdtTypeScript {
+  code_hash: string;
+  hash_type: "type" | "data" | "data1" | "data2";
+  args: string;
+}
+
+/**
+ * Official CKB Pudge Testnet RUSD xUDT Type Script
+ * Matches nervosnetwork/fiber config/testnet/config.yml
+ */
+export const TESTNET_RUSD_SCRIPT: UdtTypeScript = {
+  code_hash: "0x1142755a044bf2ee358cba9f2da187ce928c91cd4dc8692ded0337efa677d21a",
+  hash_type: "type",
+  args: "0x878fcc6f1f08d48e87bb1c3b3d5083f23f8a39c5d5c764f253b55b998526439b",
+};
+
+export const TESTNET_PUBLIC_NODES = {
+  node1: {
+    pubkey: "02b6d4e3ab86a2ca2fad6fae0ecb2e1e559e0b911939872a90abdda6d20302be71",
+    label: "Fiber Testnet Relay 1",
+  },
+  node2: {
+    pubkey: "0291a6576bd5a94bd74b27080a48340875338fff9f6d6361fe6b8db8d0d1912fcc",
+    label: "Fiber Testnet Relay 2",
+  },
+};
+
+export const ASSET_DECIMALS = 8;
+export const BASE_UNITS_PER_TOKEN = 100_000_000n; // 1e8 shannons per CKB / base units per RUSD
+
+export interface FiberChannel {
+  channel_id: string;
+  is_public: boolean;
+  is_acceptor: boolean;
+  channel_outpoint: string | null;
+  pubkey: string;
+  funding_udt_type_script: UdtTypeScript | null;
+  state: {
+    state_name: string;
+    state_flags?: string[];
+  };
+  local_balance: string;
+  offered_tlc_balance: string;
+  remote_balance: string;
+  received_tlc_balance: string;
+  enabled: boolean;
+  created_at: string;
+}
+
+export interface FiberNodeInfo {
+  version: string;
+  pubkey: string;
+  node_name?: string;
+  addresses: string[];
+  chain_hash: string;
+  channel_count: string;
+  pending_channel_count: string;
+  peers_count: string;
+  default_funding_lock_script: UdtTypeScript;
+  udt_cfg_infos: Array<{
+    name: string;
+    script: UdtTypeScript;
+    auto_accept_amount?: string;
+  }>;
+}
+
+export interface FiberInvoiceResult {
+  invoice_address: string;
+  invoice: {
+    currency: string;
+    amount?: string;
+    data: {
+      timestamp: string;
+      payment_hash: string;
+      attrs: unknown[];
+    };
+  };
+  payment_preimage: string;
+}
+
+export interface FiberPaymentResult {
