@@ -543,3 +543,73 @@ export default function LiveCallPage() {
                 </>
               ) : (
                 <>
+                  <Copy className="h-3.5 w-3.5" />
+                  Copy {otherRole} link
+                </>
+              )}
+            </button>
+
+            <a
+              href={otherRoleUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#141413] bg-[#141413] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2C2C2A]"
+            >
+              Open {otherRole === "expert" ? "Expert" : "Caller"} Tab
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Split Workspace */}
+      <main className="mx-auto grid w-full max-w-7xl flex-1 gap-6 px-4 py-6 lg:grid-cols-12 sm:px-6">
+        {/* Left: Live WebRTC Video Stage */}
+        <section className="flex flex-col gap-4 lg:col-span-7">
+          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[#2A2926] bg-[#161614] text-white shadow-lg">
+            {/* Remote Video */}
+            <video
+              ref={remoteVideoRef}
+              autoPlay
+              playsInline
+              className={`h-full w-full object-cover ${hasRemoteMedia ? "opacity-100" : "opacity-0"}`}
+            />
+
+            {/* Remote Studio Fallback Tile */}
+            {!hasRemoteMedia && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+                <div className="flex h-20 w-20 items-center justify-center rounded-full border border-white/15 bg-white/5">
+                  <User className="h-9 w-9 text-white/70" />
+                </div>
+                <p className="mt-4 text-lg font-medium text-white">{peerLabel}</p>
+                <p className="mt-1 font-mono text-xs text-white/60">
+                  {peerOnline
+                    ? `Connected in room · WebRTC ${rtcState}`
+                    : `Waiting for ${otherRole} to open their tab (or start meter solo to test)`}
+                </p>
+              </div>
+            )}
+
+            {/* Top-left Peer Presence Badge */}
+            <div className="absolute left-4 top-4 flex items-center gap-2 rounded-lg bg-black/55 px-3 py-1.5 font-mono text-[11px] backdrop-blur-sm">
+              <span
+                className={`h-2 w-2 rounded-full ${peerOnline ? "bg-[#10B981]" : "bg-[#F59E0B]"}`}
+              />
+              <span>
+                {peerLabel}: {peerOnline ? "Online" : "Not joined yet"}
+              </span>
+            </div>
+
+            {/* Local Picture-in-Picture */}
+            <div className="absolute bottom-4 right-4 h-28 w-40 overflow-hidden rounded-xl border border-white/20 bg-[#22211E] shadow-lg">
+              <video
+                ref={localVideoRef}
+                autoPlay
+                muted
+                playsInline
+                className={`h-full w-full object-cover ${
+                  hasLocalMedia && camEnabled ? "opacity-100" : "opacity-0"
+                }`}
+              />
+              {(!hasLocalMedia || !camEnabled) && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-[11px] text-white/60">
