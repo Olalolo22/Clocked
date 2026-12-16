@@ -86,3 +86,87 @@ export function FiberWasmWidget({ open, onClose }: FiberWasmWidgetProps) {
                   onClick={() => setStrategy("passkey")}
                   className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
                     strategy === "passkey"
+                      ? "bg-[#141413] text-white"
+                      : "text-[#57544E] hover:text-[#141413]"
+                  }`}
+                >
+                  Passkey
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStrategy("password")}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                    strategy === "password"
+                      ? "bg-[#141413] text-white"
+                      : "text-[#57544E] hover:text-[#141413]"
+                  }`}
+                >
+                  Password
+                </button>
+              </div>
+            </div>
+
+            {strategy === "password" && (
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-[#57544E]">
+                  Local Vault Password
+                </label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full rounded-lg border border-[#E6E3DC] bg-[#FAF9F6] px-3 py-1.5 font-mono text-xs text-[#141413] focus:border-[#141413] focus:outline-none"
+                />
+              </div>
+            )}
+
+            <div className="pt-1">
+              <FiberNodeButton
+                fiber={fiber}
+                network="testnet"
+                strategy={strategy}
+                password={strategy === "password" ? password : undefined}
+                passkeyUsername="Clocked User"
+                asset={RUSD_ASSET}
+                onError={(err) => setErrorMsg(err)}
+              />
+            </div>
+
+            {errorMsg && (
+              <div className="flex items-start gap-2 rounded-lg border border-[#B42318]/25 bg-[#B42318]/5 p-2.5 text-[11px] text-[#B42318]">
+                <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-[#E6E3DC] bg-white p-4">
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#57544E]">
+              Live Node Info & Testnet Deposit
+            </h3>
+            <NodeInfoPanel node={fiber.node} network="testnet" />
+            <div className="mt-3 flex flex-wrap gap-2 border-t border-[#E6E3DC] pt-3 text-[11px]">
+              <a
+                href="https://faucet.nervos.org"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-[#0D7A5F] underline underline-offset-2"
+              >
+                CKB Testnet Faucet ↗
+              </a>
+              <span className="text-[#CFCBC2]">·</span>
+              <a
+                href="https://testnet0815.stablepp.xyz/faucet"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-[#0D7A5F] underline underline-offset-2"
+              >
+                RUSD Testnet Faucet ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
