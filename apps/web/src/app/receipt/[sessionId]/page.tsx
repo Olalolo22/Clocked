@@ -233,3 +233,44 @@ export default function ReceiptPage() {
                       <td className="px-3.5 py-2.5 font-semibold text-[#141413]">
                         #{tick.tickNumber}
                       </td>
+                      <td className="px-3.5 py-2.5 tabular-nums text-[#141413]">
+                        {formatTokens(tick.amountTokens, tick.asset)}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-[#57544E]">
+                        {shortHash(tick.paymentHash, 12, 8)}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-[#57544E]">
+                        {shortHash(tick.paymentPreimage, 12, 8)}
+                      </td>
+                      <td className="px-3.5 py-2.5 tabular-nums text-[#57544E]">
+                        {tick.latencyMs}ms
+                      </td>
+                      <td className="px-3.5 py-2.5 text-right">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            tick.status === "settled"
+                              ? "bg-[#0D7A5F]/10 text-[#0D7A5F]"
+                              : "bg-[#B42318]/10 text-[#B42318]"
+                          }`}
+                        >
+                          {tick.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                  {session.ticks.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-6 text-center text-[#8A867E]">
+                        No Fiber ticks were billed in this session.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
