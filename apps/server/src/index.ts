@@ -608,3 +608,138 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { session });
     }
 
+    // Start / resume metered call via REST (works even when WS proxy is unavailable)
+    const startMatch = pathname.match(/^\/api\/sessions\/([^/]+)\/start$/);
+    if (req.method === "POST" && startMatch) {
+      const session = store.getSession(decodeURIComponent(startMatch[1]));
+      if (!session) return sendJson(res, 404, { error: "Session not found" });
+      const room = getOrCreateRoom(session.id);
+      await startOrResumeCall(room, session);
+      return sendJson(res, 200, { session });
+    }
+
+    // Pause metered call via REST
+    const pauseMatch = pathname.match(/^\/api\/sessions\/([^/]+)\/pause$/);
+    if (req.method === "POST" && pauseMatch) {
+      const session = store.getSession(decodeURIComponent(pauseMatch[1]));
+      if (!session) return sendJson(res, 404, { error: "Session not found" });
+      const body = await readJsonBody(req);
+      const room = getOrCreateRoom(session.id);
+      pauseCall(
+        room,
+        session,
+        "paused_low_balance",
+        `Paused by ${String(body.role ?? "participant")}.`
+      );
+      return sendJson(res, 200, { session });
+    }
+
+    // End metered call via REST
+    const endMatch = pathname.match(/^\/api\/sessions\/([^/]+)\/end$/);
+    if (req.method === "POST" && endMatch) {
+      const session = store.getSession(decodeURIComponent(endMatch[1]));
+      if (!session) return sendJson(res, 404, { error: "Session not found" });
+      const body = await readJsonBody(req);
+      const room = getOrCreateRoom(session.id);
+      endCall(room, session, String(body.role ?? "participant"));
+      return sendJson(res, 200, { session });
+    }
+
+    return sendJson(res, 404, { error: "Not found" });
+  } catch (err) {
+    console.error("HTTP error:", err);
+    return sendJson(res, 500, {
+      error: err instanceof Error ? err.message : "Internal server error",
+    });
+  }
+});
+
+const wss = new WebSocketServer({ server, path: "/ws" });
+
+wss.on("connection", (ws, req) => {
+  const url = new URL(req.url ?? "/ws", `http://localhost:${PORT}`);
+  const sessionId = url.searchParams.get("sessionId") ?? "";
+  const role = (url.searchParams.get("role") === "expert" ? "expert" : "caller") as PeerRole;
+  const name = url.searchParams.get("name") ?? (role === "expert" ? "Expert" : "Caller");
+
+  const session = store.getSession(sessionId);
+  if (!session) {
+    ws.send(JSON.stringify({ type: "error", message: "Session not found" }));
+    ws.close();
+    return;
+  }
+
+  const room = getOrCreateRoom(sessionId);
+  const client: RoomClient = { ws, role, name };
+  room.clients.add(client);
+
+  // Send initial snapshot
+  ws.send(
+    JSON.stringify({
+      type: "session-snapshot",
+      session,
+      presence: getPresence(room),
+    })
+  );
+
+  // Notify peer of arrival
+  broadcast(
+    room,
+    {
+      type: "peer-joined",
+      role,
+      name,
+      presence: getPresence(room),
+    },
+    ws
+  );
+
+  ws.on("message", async (raw) => {
+    try {
+      const msg = JSON.parse(raw.toString("utf-8")) as Record<string, unknown>;
+      const type = String(msg.type ?? "");
+
+      switch (type) {
+        case "webrtc-offer":
+        case "webrtc-answer":
+        case "webrtc-ice":
+        case "media-state":
+          broadcast(room, { ...msg, fromRole: role }, ws);
+          break;
+
+        case "start-call":
+          await startOrResumeCall(room, session);
+          break;
+
+        case "pause-call":
+          pauseCall(room, session, "paused_low_balance", `Paused by ${role}.`);
+          break;
+
+        case "end-call":
+          endCall(room, session, role);
+          break;
+
+        case "invoice-paid":
+          await handleBrowserInvoicePaid(
+            room,
+            session,
+            String(msg.paymentHash ?? ""),
+            Number(msg.feeTokens ?? 0)
+          );
+          break;
+
+        case "invoice-failed":
+          pauseCall(
+            room,
+            session,
+            "paused_payment_failed",
+            String(msg.error ?? "Browser Fiber payment failed")
+          );
+          break;
+      }
+    } catch (err) {
+      console.error("WS message error:", err);
+    }
+  });
+
+  ws.on("close", () => {
