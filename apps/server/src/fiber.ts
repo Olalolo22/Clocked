@@ -178,3 +178,28 @@ export class FiberRpcClient {
 
   async connectPeer(addressOrPubkey: { address?: string; pubkey?: string }): Promise<void> {
     await this.call("connect_peer", [addressOrPubkey]);
+  }
+
+  async openChannel(opts: {
+    pubkey: string;
+    fundingAmountTokens: number;
+    asset: AssetKind;
+    isPublic?: boolean;
+  }): Promise<{ temporary_channel_id: string }> {
+    const param: Record<string, unknown> = {
+      pubkey: opts.pubkey,
+      funding_amount: tokensToHexBaseUnits(opts.fundingAmountTokens),
+      public: opts.isPublic ?? true,
+    };
+    if (opts.asset === "RUSD") {
+      param.funding_udt_type_script = TESTNET_RUSD_SCRIPT;
+    }
+    return this.call<{ temporary_channel_id: string }>("open_channel", [param]);
+  }
+
+  async newInvoice(opts: {
+    amountTokens: number;
+    asset: AssetKind;
+    description: string;
+    expirySeconds?: number;
+  }): Promise<FiberInvoiceResult> {
