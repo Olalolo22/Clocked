@@ -743,3 +743,18 @@ wss.on("connection", (ws, req) => {
   });
 
   ws.on("close", () => {
+    room.clients.delete(client);
+    broadcast(room, {
+      type: "peer-left",
+      role,
+      name,
+      presence: getPresence(room),
+    });
+  });
+});
+
+server.listen(PORT, () => {
+  console.log(`Clocked signaling & Fiber streaming server listening on http://127.0.0.1:${PORT}`);
+  console.log(`  Caller Fiber RPC: ${CALLER_FIBER_RPC_URL}`);
+  console.log(`  Expert Fiber RPC: ${EXPERT_FIBER_RPC_URL}`);
+});
