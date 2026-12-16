@@ -26,3 +26,25 @@ Built for the **Nervos Community Catalyst — "Show Me the Use Case" Fiber Netwo
 
 ## Architecture
 
+```
+┌────────────────────────────┐         WebRTC P2P Audio/Video         ┌────────────────────────────┐
+│  Caller Browser (Next.js)  │ ◀────────────────────────────────────▶ │  Expert Browser (Next.js)  │
+│  + Optional Fiber WASM     │                                        │  + Live Meter & Receipt    │
+└─────────────┬──────────────┘                                        └─────────────┬──────────────┘
+              │ WebSocket (/ws)                                                     │ WebSocket (/ws)
+              └──────────────────────────────┐        ┌─────────────────────────────┘
+                                             ▼        ▼
+                              ┌────────────────────────────────────┐
+                              │  Clocked Signaling & Meter Server  │
+                              │  (Node.js + TypeScript + ws)       │
+                              └────────┬──────────────────┬────────┘
+                                       │ JSON-RPC         │ JSON-RPC
+                                       ▼                  ▼
+                        ┌──────────────────────┐  ┌──────────────────────┐
+                        │ Caller fnn v0.10.1   │  │ Expert fnn v0.10.1   │
+                        │ (CKB Pudge Testnet)  │══│ (CKB Pudge Testnet)  │
+                        └──────────────────────┘  └──────────────────────┘
+                             Real Fiber Channel (CKB & RUSD xUDT)
+```
+
+---
