@@ -613,3 +613,73 @@ export default function LiveCallPage() {
               />
               {(!hasLocalMedia || !camEnabled) && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-[11px] text-white/60">
+                  <VideoOff className="mb-1 h-4 w-4" />
+                  <span>You ({role})</span>
+                </div>
+              )}
+            </div>
+
+            {/* Auto-Pause Overlay */}
+            {isPaused && (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#141413]/85 p-6 text-center backdrop-blur-sm">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#B85D19]/20 text-[#F59E0B]">
+                  <AlertTriangle className="h-6 w-6" />
+                </div>
+                <h2 className="mt-3 font-serif text-3xl text-white">Call Paused — Meter Stopped</h2>
+                <p className="mt-2 max-w-md text-xs leading-relaxed text-white/75">
+                  {session.pauseReason ??
+                    "The caller's session balance ran out. No unpaid seconds are running."}
+                </p>
+
+                {role === "caller" ? (
+                  <div className="mt-5 flex flex-wrap justify-center gap-3">
+                    <button
+                      id="topup-resume-button"
+                      type="button"
+                      disabled={toppingUp}
+                      onClick={handleTopUp}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#0D7A5F] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0A644D] disabled:opacity-60"
+                    >
+                      <PlusCircle className="h-4 w-4" />
+                      {toppingUp
+                        ? "Topping up…"
+                        : `Add +${formatTokens(session.ratePerMinute, session.asset)} Cap & Resume`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleEndCall()}
+                      className="rounded-lg border border-white/25 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/10"
+                    >
+                      End & Get Receipt
+                    </button>
+                  </div>
+                ) : (
+                  <p className="mt-4 font-mono text-xs text-[#F59E0B]">
+                    Waiting for {session.callerName} to top up their spending cap…
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Call Ended Overlay */}
+            {session.status === "ended" && (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#141413]/90 p-6 text-center backdrop-blur-sm">
+                <CheckCircle2 className="h-10 w-10 text-[#10B981]" />
+                <h2 className="mt-3 font-serif text-3xl text-white">Call Ended Cleanly</h2>
+                <p className="mt-1.5 font-mono text-sm text-white/80">
+                  {formatDuration(session.elapsedSeconds)} elapsed ·{" "}
+                  {formatTokens(session.totalPaidTokens, session.asset)} settled across{" "}
+                  {session.ticks.filter((t) => t.status === "settled").length} Fiber ticks
+                </p>
+                <Link
+                  id="view-receipt-button"
+                  href={`/receipt/${session.id}`}
+                  className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#0D7A5F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0A644D]"
+                >
+                  <Receipt className="h-4 w-4" />
+                  Open Cryptographic Receipt
+                </Link>
+              </div>
+            )}
+          </div>
+
