@@ -83,3 +83,43 @@ export interface FiberInvoiceResult {
 }
 
 export interface FiberPaymentResult {
+  payment_hash: string;
+  status: "Created" | "Inflight" | "Success" | "Failed";
+  created_at: string;
+  last_updated_at: string;
+  failed_error?: string | null;
+  fee: string;
+  latencyMs?: number;
+}
+
+export function tokensToHexBaseUnits(amount: number): string {
+  const baseUnits = BigInt(Math.max(1, Math.round(amount * 1e8)));
+  return "0x" + baseUnits.toString(16);
+}
+
+export function hexBaseUnitsToTokens(hex: string | undefined | null): number {
+  if (!hex) return 0;
+  try {
+    return Number(BigInt(hex)) / 1e8;
+  } catch {
+    return 0;
+  }
+}
+
+export function extractFundingTxHash(outpoint: string | null | undefined): string | null {
+  if (!outpoint || !outpoint.startsWith("0x") || outpoint.length < 66) return null;
+  return outpoint.slice(0, 66);
+}
+
+export function isRusdChannel(ch: FiberChannel): boolean {
+  const udt = ch.funding_udt_type_script;
+  if (!udt) return false;
+  return (
+    udt.code_hash.toLowerCase() === TESTNET_RUSD_SCRIPT.code_hash.toLowerCase() &&
+    udt.args.toLowerCase() === TESTNET_RUSD_SCRIPT.args.toLowerCase()
+  );
+}
+
+export function getChannelAsset(ch: FiberChannel): AssetKind | "OTHER" {
+  if (!ch.funding_udt_type_script) return "CKB";
+  return isRusdChannel(ch) ? "RUSD" : "OTHER";
