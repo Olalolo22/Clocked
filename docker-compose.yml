@@ -1,0 +1,19 @@
+services:
+  clocked-server:
+    build:
+      context: ./apps/server
+      dockerfile: Dockerfile
+    ports:
+      - "4000:4000"
+      - "8228:8228"
+      - "8238:8238"
+    environment:
+      - PORT=4000
+      - FIBER_SECRET_KEY_PASSWORD=${FIBER_SECRET_KEY_PASSWORD:-clocked-testnet-dev}
+      - RUST_LOG=info
+    volumes:
+      - clocked_data:/data
+    restart: unless-stopped
+
+volumes:
+  clocked_data:

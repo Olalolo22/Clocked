@@ -76,7 +76,7 @@ interface PersistedData {
   sessions: Record<string, CallSession>;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), "data");
+const DATA_DIR = path.resolve(process.env.CLOCKED_DATA_DIR || path.join(process.cwd(), "data"));
 const DATA_FILE = path.join(DATA_DIR, "clocked-store.json");
 
 const DEFAULT_EXPERTS: ExpertProfile[] = [

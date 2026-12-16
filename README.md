@@ -94,3 +94,14 @@ cd apps/web && npm install && npm run dev
 4. Click **"Start Metered Call"** — a real Fiber Testnet payment settles immediately and every 10 seconds (~170ms latency), updating both screens and live channel balances.
 5. When the spending cap is reached, the call **auto-pauses** until topped up.
 6. Click **"Hang Up"** — the meter stops instantly and generates a shareable **Cryptographic Receipt** (`/receipt/[sessionId]`) with every `payment_hash`, `payment_preimage`, and CKB Pudge Explorer link.
+
+---
+
+## Hosted Deployment (Docker + Vercel)
+
+1. **Backend + Fiber Nodes (Railway / Fly.io / VPS)**:
+   - Deploy `apps/server/Dockerfile` (or run `docker compose up -d` from the repo root) with a persistent volume mounted at `/data`.
+   - Fund the generated `nodeA` and `nodeB` addresses once via `https://faucet.nervos.org` and open a channel between them; `/data` preserves keys and channels across restarts.
+2. **Frontend (Vercel)**:
+   - Import `Olalolo22/Clocked` in Vercel with **Root Directory** set to `apps/web`.
+   - Set `BACKEND_URL` (e.g. `https://your-backend.up.railway.app`) and `NEXT_PUBLIC_WS_URL` (e.g. `wss://your-backend.up.railway.app`). See `apps/web/.env.example`.
