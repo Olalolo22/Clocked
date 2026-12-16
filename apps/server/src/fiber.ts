@@ -123,3 +123,58 @@ export function isRusdChannel(ch: FiberChannel): boolean {
 export function getChannelAsset(ch: FiberChannel): AssetKind | "OTHER" {
   if (!ch.funding_udt_type_script) return "CKB";
   return isRusdChannel(ch) ? "RUSD" : "OTHER";
+}
+
+export class FiberRpcClient {
+  constructor(public readonly rpcUrl: string, public readonly label: string) {}
+
+  async call<T = unknown>(method: string, params: unknown[] = []): Promise<T> {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15_000);
+    try {
+      const res = await fetch(this.rpcUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          jsonrpc: "2.0",
+          method,
+          params,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        throw new Error(`Fiber RPC HTTP ${res.status} on ${this.label} (${method})`);
+      }
+
+      const json = (await res.json()) as {
+        result?: T;
+        error?: { code: number; message: string; data?: unknown };
+      };
+
+      if (json.error) {
+        throw new Error(
+          `Fiber RPC error [${json.error.code}] on ${this.label}.${method}: ${json.error.message}`
+        );
+      }
+
+      return json.result as T;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async nodeInfo(): Promise<FiberNodeInfo> {
+    return this.call<FiberNodeInfo>("node_info", []);
+  }
+
+  async listChannels(pubkey?: string): Promise<FiberChannel[]> {
+    const res = await this.call<{ channels: FiberChannel[] }>("list_channels", [
+      pubkey ? { pubkey } : {},
+    ]);
+    return res.channels ?? [];
+  }
+
+  async connectPeer(addressOrPubkey: { address?: string; pubkey?: string }): Promise<void> {
+    await this.call("connect_peer", [addressOrPubkey]);
