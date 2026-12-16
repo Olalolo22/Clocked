@@ -26,6 +26,7 @@ COPY apps/server/package*.json ./
 RUN npm ci --omit=dev
 COPY --from=builder /app/dist ./dist
 COPY apps/server/entrypoint.sh /opt/fiber/entrypoint.sh
+COPY apps/server/bootstrap-channel.mjs /opt/fiber/bootstrap-channel.mjs
 RUN chmod +x /opt/fiber/entrypoint.sh
 
 ENV PORT=4000

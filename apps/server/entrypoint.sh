@@ -49,5 +49,8 @@ export CLOCKED_DATA_DIR="$STORE_ROOT"
 export CALLER_FIBER_RPC_URL="${CALLER_FIBER_RPC_URL:-http://127.0.0.1:8227}"
 export EXPERT_FIBER_RPC_URL="${EXPERT_FIBER_RPC_URL:-http://127.0.0.1:8237}"
 
+echo "Checking/bootstrapping Fiber Testnet channel in background..."
+node /opt/fiber/bootstrap-channel.mjs > "$FNN_ROOT/bootstrap.log" 2>&1 &
+
 echo "Starting Clocked signaling & streaming server on port ${PORT:-4000}..."
 exec node /app/dist/index.js
