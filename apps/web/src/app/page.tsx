@@ -413,3 +413,74 @@ export default function HomePage() {
                         Open →
                       </Link>
                     </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Recent Settled Sessions */}
+        {sessions.length > 0 && (
+          <section className="mt-16">
+            <div className="mb-4 flex items-center gap-2">
+              <Receipt className="h-4 w-4 text-[#0D7A5F]" />
+              <h2 className="text-lg font-semibold tracking-tight text-[#141413]">
+                Recent Metered Calls & Receipts
+              </h2>
+            </div>
+
+            <div className="overflow-hidden rounded-xl border border-[#E6E3DC] bg-white">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[#E6E3DC] bg-[#FAF9F6] text-[11px] uppercase tracking-wider text-[#8A867E]">
+                    <tr>
+                      <th className="px-4 py-3 font-medium">Session</th>
+                      <th className="px-4 py-3 font-medium">Participants</th>
+                      <th className="px-4 py-3 font-medium">Duration</th>
+                      <th className="px-4 py-3 font-medium">Settled on Fiber</th>
+                      <th className="px-4 py-3 font-medium">Status</th>
+                      <th className="px-4 py-3 text-right font-medium">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F0EDE6]">
+                    {sessions.slice(0, 6).map((s) => (
+                      <tr key={s.id} className="hover:bg-[#FAF9F6]">
+                        <td className="px-4 py-3 font-mono text-[11px] text-[#57544E]">{s.id}</td>
+                        <td className="px-4 py-3">
+                          <span className="font-medium text-[#141413]">{s.callerName}</span>
+                          <span className="mx-1.5 text-[#A39F97]">→</span>
+                          <span className="text-[#57544E]">{s.expertName}</span>
+                        </td>
+                        <td className="px-4 py-3 font-mono tabular-nums text-[#141413]">
+                          {formatDuration(s.elapsedSeconds)}
+                        </td>
+                        <td className="px-4 py-3 font-mono font-medium tabular-nums text-[#0D7A5F]">
+                          {formatTokens(s.totalPaidTokens, s.asset)} ({s.ticks.length} ticks)
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="rounded bg-[#F3F1EC] px-2 py-0.5 font-mono text-[11px] text-[#57544E]">
+                            {s.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <Link
+                            href={s.status === "ended" ? `/receipt/${s.id}` : `/call/${s.id}?role=caller`}
+                            className="inline-flex items-center gap-1 font-medium text-[#0D7A5F] hover:underline"
+                          >
+                            {s.status === "ended" ? "View Receipt" : "Rejoin"}
+                            <ExternalLink className="h-3 w-3" />
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
