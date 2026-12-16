@@ -324,3 +324,112 @@ export default function LiveCallPage() {
     };
   }, [sessionId, role, createPeerConnection, sendWs]);
 
+  // Resilient 1-second HTTP sync when WebSocket isn't OPEN (e.g. single-origin proxy)
+  useEffect(() => {
+    const id = setInterval(async () => {
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) return;
+      try {
+        const res = await apiFetch<{ session: CallSession }>(
+          `/api/sessions/${encodeURIComponent(sessionId)}`
+        );
+        setSession(res.session);
+        const mod = res.session.elapsedSeconds % res.session.tickIntervalSec;
+        setNextTickIn(mod === 0 ? res.session.tickIntervalSec : res.session.tickIntervalSec - mod);
+        const lastSettled = [...res.session.ticks].reverse().find((t) => t.status === "settled");
+        if (lastSettled) setLastSettledId(lastSettled.paymentHash);
+      } catch {
+        // Ignore transient poll errors
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [sessionId]);
+
+  async function handleStartCall() {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      sendWs({ type: "start-call" });
+      return;
+    }
+    try {
+      const res = await apiFetch<{ session: CallSession }>(
+        `/api/sessions/${encodeURIComponent(sessionId)}/start`,
+        { method: "POST", body: JSON.stringify({ role }) }
+      );
+      setSession(res.session);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function handlePauseCall() {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      sendWs({ type: "pause-call" });
+      return;
+    }
+    try {
+      const res = await apiFetch<{ session: CallSession }>(
+        `/api/sessions/${encodeURIComponent(sessionId)}/pause`,
+        { method: "POST", body: JSON.stringify({ role }) }
+      );
+      setSession(res.session);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function handleEndCall() {
+    localStreamRef.current?.getTracks().forEach((t) => t.stop());
+    pcRef.current?.close();
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      sendWs({ type: "end-call" });
+      return;
+    }
+    try {
+      const res = await apiFetch<{ session: CallSession }>(
+        `/api/sessions/${encodeURIComponent(sessionId)}/end`,
+        { method: "POST", body: JSON.stringify({ role }) }
+      );
+      setSession(res.session);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function toggleMic() {
+    const next = !micEnabled;
+    localStreamRef.current?.getAudioTracks().forEach((t) => {
+      t.enabled = next;
+    });
+    setMicEnabled(next);
+  }
+
+  function toggleCam() {
+    const next = !camEnabled;
+    localStreamRef.current?.getVideoTracks().forEach((t) => {
+      t.enabled = next;
+    });
+    setCamEnabled(next);
+  }
+
+  async function handleTopUp() {
+    if (!session) return;
+    setToppingUp(true);
+    try {
+      await apiFetch(`/api/sessions/${session.id}/topup`, {
+        method: "POST",
+        body: JSON.stringify({ addTokens: session.ratePerMinute }),
+      });
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setToppingUp(false);
+    }
+  }
+
+  function copyOtherRoleLink() {
+    const otherRole = role === "caller" ? "expert" : "caller";
+    const url = `${window.location.origin}/call/${sessionId}?role=${otherRole}`;
+    void navigator.clipboard.writeText(url);
+    setCopiedPeerLink(true);
+    setTimeout(() => setCopiedPeerLink(false), 2000);
+  }
+
