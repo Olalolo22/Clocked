@@ -70,3 +70,92 @@ export function Navbar({ onOpenWasmDrawer }: NavbarProps) {
                   : "Checking Fiber nodes…"}
               </span>
               <span className="sm:hidden">{bothOnline ? "Live" : "Offline"}</span>
+            </button>
+
+            {showInspector && (
+              <div className="absolute right-0 mt-2 w-80 rounded-xl border border-[#E6E3DC] bg-white p-4 shadow-xl sm:w-96">
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#57544E]">
+                    <Radio className="h-3.5 w-3.5 text-[#0D7A5F]" />
+                    CKB Pudge Testnet Channels
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowInspector(false)}
+                    className="text-xs text-[#8A867E] hover:text-[#141413]"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                {health ? (
+                  <div className="space-y-3 text-xs">
+                    {[health.nodes.caller, health.nodes.expert].map((node) => (
+                      <div
+                        key={node.label}
+                        className="rounded-lg border border-[#E6E3DC] bg-[#FAF9F6] p-3"
+                      >
+                        <div className="flex items-center justify-between font-medium">
+                          <span className="text-[#141413]">{node.label}</span>
+                          <span
+                            className={`font-mono text-[11px] ${
+                              node.online ? "text-[#0D7A5F]" : "text-[#B42318]"
+                            }`}
+                          >
+                            {node.online ? `online · v${node.version}` : "offline"}
+                          </span>
+                        </div>
+                        {node.online ? (
+                          <div className="mt-1.5 space-y-1 font-mono text-[11px] text-[#57544E]">
+                            <div>pubkey: {shortHash(node.pubkey, 12, 8)}</div>
+                            <div className="flex justify-between">
+                              <span>CKB ready: {node.ckbLocalBalance} CKB</span>
+                              <span>RUSD ready: {node.rusdLocalBalance} RUSD</span>
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="mt-1 text-[11px] text-[#B42318]">{node.error}</p>
+                        )}
+                      </div>
+                    ))}
+
+                    {readyChannel?.fundingTxHash && (
+                      <a
+                        href={pudgeExplorerTxUrl(readyChannel.fundingTxHash)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between rounded-lg border border-[#0D7A5F]/25 bg-[#0D7A5F]/5 px-3 py-2 text-[11px] font-medium text-[#0D7A5F] transition hover:bg-[#0D7A5F]/10"
+                      >
+                        <span className="flex items-center gap-1.5">
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          Verify channel funding tx on CKB Explorer
+                        </span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#8A867E]">
+                    Could not reach Clocked Fiber backend at port 4000.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {onOpenWasmDrawer && (
+            <button
+              type="button"
+              id="browser-wasm-button"
+              onClick={onOpenWasmDrawer}
+              className="flex items-center gap-1.5 rounded-lg border border-[#141413] bg-[#141413] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#2C2C2A]"
+            >
+              <Wallet className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Browser Fiber Node</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
