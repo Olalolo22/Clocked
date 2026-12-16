@@ -753,8 +753,8 @@ wss.on("connection", (ws, req) => {
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`Clocked signaling & Fiber streaming server listening on http://127.0.0.1:${PORT}`);
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`Clocked signaling & Fiber streaming server listening on http://0.0.0.0:${PORT}`);
   console.log(`  Caller Fiber RPC: ${CALLER_FIBER_RPC_URL}`);
   console.log(`  Expert Fiber RPC: ${EXPERT_FIBER_RPC_URL}`);
 });

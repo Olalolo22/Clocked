@@ -1,10 +1,11 @@
+app = "clocked"
 primary_region = "iad"
 
 [build]
   dockerfile = "apps/server/Dockerfile"
 
 [env]
-  PORT = "4000"
+  PORT = "8080"
   CLOCKED_DATA_DIR = "/data"
   RUST_LOG = "info"
 
@@ -13,7 +14,7 @@ primary_region = "iad"
   destination = "/data"
 
 [http_service]
-  internal_port = 4000
+  internal_port = 8080
   force_https = true
   auto_stop_machines = "off"
   auto_start_machines = true
