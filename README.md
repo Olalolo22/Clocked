@@ -4,6 +4,10 @@
 
 Built for the **Nervos Community Catalyst — "Show Me the Use Case" Fiber Network Product Hackathon**.
 
+## Demo
+
+[Watch the Clocked demo on YouTube](https://youtu.be/8GvklZpgl1U) · [Open Clocked](https://clocked-beige.vercel.app)
+
 ---
 
 ## Why Clocked Needs Fiber Network
