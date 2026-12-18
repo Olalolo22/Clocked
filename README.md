@@ -95,6 +95,25 @@ cd apps/web && npm install && npm run dev
 5. When the spending cap is reached, the call **auto-pauses** until topped up.
 6. Click **"Hang Up"** — the meter stops instantly and generates a shareable **Cryptographic Receipt** (`/receipt/[sessionId]`) with every `payment_hash`, `payment_preimage`, and CKB Pudge Explorer link.
 
+
+---
+
+## Roadmap
+
+### Exact-second billing
+
+The current prototype charges a full 10-second increment immediately when a call starts, then attempts another payment every 10 seconds. A call that ends partway through an increment can therefore be charged for the full increment.
+
+Planned improvement
+
+- Track active billable seconds, excluding pauses.
+- Settle completed 10-second intervals over Fiber and settle any remaining whole seconds when the call ends.
+- Calculate charges from the agreed per-minute rate using integer asset base units and a documented rounding rule.
+- Enforce the spending cap and handle failed or in-flight payments before finalizing the receipt.
+- Test short calls, partial intervals, pause/resume, cap boundaries and payment failures on testnet.
+
+This is planned work. The current demo uses fixed 10-second billing increments.
+
 ---
 
 ## Hosted Deployment (Docker + Vercel)
