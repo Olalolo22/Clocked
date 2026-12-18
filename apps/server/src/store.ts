@@ -161,7 +161,12 @@ function refreshLegacyDemoProfiles(experts: Record<string, ExpertProfile>): bool
     const current = experts[legacy.slug];
     if (!current || current.expertRpcUrl ||
       !Object.entries(legacy).every(([key, value]) =>
-        key === "createdAt" || current[key as keyof ExpertProfile] === value
+        key === "createdAt" ||
+        (key === "bio" && (
+          (legacy.id === "exp_amara" && current.bio === "Smart contract reviews, xUDT cell architecture, and Fiber payment channel debugging. Pay only for the seconds we spend solving your blocker.") ||
+          (legacy.id === "exp_zara" && current.bio === "Rapid pitch deck critiques, onboarding teardowns, and stablecoin checkout flows billed in RUSD over Fiber channels.")
+        )) ||
+        current[key as keyof ExpertProfile] === value
       )) {
       continue;
     }
