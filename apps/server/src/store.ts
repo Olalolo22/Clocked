@@ -160,7 +160,9 @@ function refreshLegacyDemoProfiles(experts: Record<string, ExpertProfile>): bool
   for (const legacy of LEGACY_DEMO_PROFILES) {
     const current = experts[legacy.slug];
     if (!current || current.expertRpcUrl ||
-      !Object.entries(legacy).every(([key, value]) => current[key as keyof ExpertProfile] === value)) {
+      !Object.entries(legacy).every(([key, value]) =>
+        key === "createdAt" || current[key as keyof ExpertProfile] === value
+      )) {
       continue;
     }
     const replacement = DEFAULT_EXPERTS.find((profile) => profile.id === legacy.id);
