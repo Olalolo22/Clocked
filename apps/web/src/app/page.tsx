@@ -128,16 +128,15 @@ export default function HomePage() {
         <section className="grid gap-10 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <p className="mb-3 font-mono text-xs font-medium uppercase tracking-[0.14em] text-[#0D7A5F]">
-              Nervos CKB · Fiber Payment Channels
+              Live expert consultations
             </p>
             <h1 className="font-serif text-5xl leading-[1.04] tracking-[-0.02em] text-[#141413] sm:text-6xl">
-              Pay as you talk.{" "}
-              <span className="italic text-[#57544E]">Stop the moment you hang up.</span>
+              Get expert help.{" "}
+              <span className="italic text-[#57544E]">Pay as you talk.</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#57544E]">
-              Book a live consultation with a tutor or specialist. Clocked uses Fiber Testnet to
-              settle payments in 10-second increments. Set a spending cap and follow the meter
-              together during the call.
+              Book a live call with a tutor or specialist. Set your budget, get the help you need,
+              and pay in 10-second increments as you talk.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -162,29 +161,27 @@ export default function HomePage() {
             <div className="flex items-start gap-3.5 rounded-xl border border-[#E6E3DC] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
               <Zap className="mt-0.5 h-4 w-4 shrink-0 text-[#0D7A5F]" />
               <div>
-                <h2 className="text-sm font-semibold text-[#141413]">Real 10-second Fiber ticks</h2>
+                <h2 className="text-sm font-semibold text-[#141413]">Small, clear payments</h2>
                 <p className="mt-0.5 text-xs leading-relaxed text-[#57544E]">
-                  Successful Fiber Testnet payments appear in the session meter and receipt.
+                  See each successful payment as the call progresses.
                 </p>
               </div>
             </div>
             <div className="flex items-start gap-3.5 rounded-xl border border-[#E6E3DC] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0D7A5F]" />
               <div>
-                <h2 className="text-sm font-semibold text-[#141413]">Auto-pause protection</h2>
+                <h2 className="text-sm font-semibold text-[#141413]">Your budget, your limit</h2>
                 <p className="mt-0.5 text-xs leading-relaxed text-[#57544E]">
-                  Callers set a strict spending cap. If balance runs out mid-call, the call pauses
-                  automatically instead of running unpaid.
+                  Set a spending limit. The call pauses if the next payment would exceed it.
                 </p>
               </div>
             </div>
             <div className="flex items-start gap-3.5 rounded-xl border border-[#E6E3DC] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
               <Timer className="mt-0.5 h-4 w-4 shrink-0 text-[#0D7A5F]" />
               <div>
-                <h2 className="text-sm font-semibold text-[#141413]">Live WebRTC + Receipts</h2>
+                <h2 className="text-sm font-semibold text-[#141413]">Live calls and receipts</h2>
                 <p className="mt-0.5 text-xs leading-relaxed text-[#57544E]">
-                  Peer-to-peer audio/video with a synchronized meter on both screens and a
-                  cryptographic receipt on hang-up.
+                  Talk face to face, follow the meter together and review your payment receipt when you hang up.
                 </p>
               </div>
             </div>
@@ -195,7 +192,7 @@ export default function HomePage() {
         <section aria-labelledby="how-it-works-title" className="mt-16">
           <div className="mb-5">
             <p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.14em] text-[#0D7A5F]">
-              The session flow
+              Three simple steps
             </p>
             <h2 id="how-it-works-title" className="text-2xl font-semibold tracking-tight">
               How it works
@@ -205,11 +202,11 @@ export default function HomePage() {
             {[
               {
                 title: "Choose an expert",
-                description: "Open a booking link, review the rate and choose your spending cap.",
+                description: "Choose someone who can help, review their rate and set your budget.",
               },
               {
                 title: "Start the call",
-                description: "Join the room together. Fiber payments are attempted in 10-second increments while the meter runs.",
+                description: "Join the room together. Talk together and watch payments update in 10-second increments.",
               },
               {
                 title: "Review your receipt",
@@ -226,6 +223,23 @@ export default function HomePage() {
             ))}
           </ol>
         </section>
+
+        <details className="mt-5 rounded-xl border border-[#E6E3DC] bg-white px-5 py-4">
+          <summary className="cursor-pointer text-sm font-medium text-[#0D7A5F]">
+            Technology behind Clocked
+          </summary>
+          <div className="mt-3 space-y-2 text-sm leading-relaxed text-[#57544E]">
+            <p>
+              Clocked uses Nervos Fiber payment channels on CKB Testnet to settle each
+              10-second payment. The session receipt records successful payment hashes
+              and settlement details.
+            </p>
+            <p>
+              WebRTC carries live audio and video. The server coordinates the room,
+              spending limit and payment updates for both participants.
+            </p>
+          </div>
+        </details>
 
         {/* Directory + Expert Link Creator */}
         <section id="experts" className="mt-16 grid gap-8 lg:grid-cols-12">
