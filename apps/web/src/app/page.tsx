@@ -44,6 +44,7 @@ export default function HomePage() {
   const [creating, setCreating] = useState(false);
   const [createdExpert, setCreatedExpert] = useState<ExpertProfile | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [copyFailedSlug, setCopyFailedSlug] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -102,11 +103,17 @@ export default function HomePage() {
     }
   }
 
-  function copyBookingLink(slug: string) {
+  async function copyBookingLink(slug: string) {
     const url = `${window.location.origin}/book/${slug}`;
-    void navigator.clipboard.writeText(url);
-    setCopiedSlug(slug);
-    setTimeout(() => setCopiedSlug(null), 2000);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyFailedSlug(null);
+      setCopiedSlug(slug);
+      setTimeout(() => setCopiedSlug(null), 2000);
+    } catch {
+      setCopiedSlug(null);
+      setCopyFailedSlug(slug);
+    }
   }
 
   const per10sPreview = ((Number(ratePerMinute) || 0) / 60) * 10;
@@ -287,19 +294,14 @@ export default function HomePage() {
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0EDE6] pt-3.5">
                         <button
                           type="button"
-                          onClick={() => copyBookingLink(exp.slug)}
-                          className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#57544E] transition hover:text-[#141413]"
+                          onClick={() => void copyBookingLink(exp.slug)}
+                          aria-label={`Copy booking link for ${exp.name}`}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D4CB] bg-white px-3.5 py-1.5 text-xs font-medium text-[#141413] transition hover:border-[#141413]"
                         >
                           {copiedSlug === exp.slug ? (
-                            <>
-                              <Check className="h-3.5 w-3.5 text-[#0D7A5F]" />
-                              Copied /book/{exp.slug}
-                            </>
+                            <><Check className="h-3.5 w-3.5 text-[#0D7A5F]" /> Link copied!</>
                           ) : (
-                            <>
-                              <Copy className="h-3.5 w-3.5" />
-                              /book/{exp.slug}
-                            </>
+                            <><Copy className="h-3.5 w-3.5" /> Copy Link</>
                           )}
                         </button>
 
@@ -308,9 +310,14 @@ export default function HomePage() {
                           id={`book-${exp.slug}`}
                           className="inline-flex items-center gap-1.5 rounded-lg bg-[#141413] px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#0D7A5F]"
                         >
-                          Book & Start Call
+                          Book a Call
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
+                        {copyFailedSlug === exp.slug && (
+                          <p role="alert" className="w-full text-xs text-[#B42318]">
+                            Could not copy the link. Please try again or copy the address from the booking page.
+                          </p>
+                        )}
                       </div>
                     </article>
                   );
