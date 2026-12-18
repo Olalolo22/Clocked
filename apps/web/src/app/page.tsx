@@ -124,13 +124,13 @@ export default function HomePage() {
               Nervos CKB · Fiber Payment Channels
             </p>
             <h1 className="font-serif text-5xl leading-[1.04] tracking-[-0.02em] text-[#141413] sm:text-6xl">
-              Pay by the second while you talk.{" "}
+              Pay as you talk.{" "}
               <span className="italic text-[#57544E]">Stop the moment you hang up.</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#57544E]">
-              Clocked eliminates two-way trust friction on live calls with tutors, developers, and
-              consultants. Real off-chain Fiber Testnet payments stream every 10 seconds—no upfront
-              lump sums, no unpaid overtime.
+              Book a live consultation with a tutor or specialist. Clocked uses Fiber Testnet to
+              settle payments in 10-second increments. Set a spending cap and follow the meter
+              together during the call.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -157,8 +157,7 @@ export default function HomePage() {
               <div>
                 <h2 className="text-sm font-semibold text-[#141413]">Real 10-second Fiber ticks</h2>
                 <p className="mt-0.5 text-xs leading-relaxed text-[#57544E]">
-                  Sub-second off-chain HTLC settlements on CKB Pudge Testnet. Every tick produces a
-                  verifiable payment hash and preimage.
+                  Successful Fiber Testnet payments appear in the session meter and receipt.
                 </p>
               </div>
             </div>
@@ -185,6 +184,42 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* How it works */}
+        <section aria-labelledby="how-it-works-title" className="mt-16">
+          <div className="mb-5">
+            <p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.14em] text-[#0D7A5F]">
+              The session flow
+            </p>
+            <h2 id="how-it-works-title" className="text-2xl font-semibold tracking-tight">
+              How it works
+            </h2>
+          </div>
+          <ol className="grid gap-4 md:grid-cols-3">
+            {[
+              {
+                title: "Choose an expert",
+                description: "Open a booking link, review the rate and choose your spending cap.",
+              },
+              {
+                title: "Start the call",
+                description: "Join the room together. Fiber payments are attempted in 10-second increments while the meter runs.",
+              },
+              {
+                title: "Review your receipt",
+                description: "Hang up to stop the session and review the settled payments in the receipt.",
+              },
+            ].map((step, index) => (
+              <li key={step.title} className="rounded-xl border border-[#E6E3DC] bg-white p-5">
+                <span className="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#E8F3EF] font-mono text-sm font-semibold text-[#0D7A5F]">
+                  {index + 1}
+                </span>
+                <h3 className="text-base font-semibold">{step.title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#57544E]">{step.description}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
         {/* Directory + Expert Link Creator */}
         <section id="experts" className="mt-16 grid gap-8 lg:grid-cols-12">
           {/* Experts List */}
@@ -195,7 +230,7 @@ export default function HomePage() {
                   Available Experts
                 </h2>
                 <p className="text-xs text-[#57544E]">
-                  Pick a profile to fund a session cap and launch a live metered call.
+                  Explore the demo profiles or book an expert. Set a spending cap before starting a call.
                 </p>
               </div>
               <span className="font-mono text-xs text-[#8A867E]">
@@ -228,6 +263,11 @@ export default function HomePage() {
                             <span className="rounded bg-[#F3F1EC] px-2 py-0.5 font-mono text-[11px] font-medium text-[#57544E]">
                               {exp.asset}
                             </span>
+                            {["exp_amara", "exp_zara", "exp_kenji"].includes(exp.id) && (
+                              <span className="rounded bg-[#E8F3EF] px-2 py-0.5 text-[11px] font-medium text-[#0D7A5F]">
+                                Demo
+                              </span>
+                            )}
                           </div>
                           <p className="text-xs font-medium text-[#0D7A5F]">{exp.title}</p>
                           <p className="mt-2 text-xs leading-relaxed text-[#57544E]">{exp.bio}</p>
@@ -287,7 +327,7 @@ export default function HomePage() {
                   Create Expert Booking Link
                 </h2>
                 <p className="mt-0.5 text-xs text-[#57544E]">
-                  Set your per-minute rate and get an instant shareable pay-per-second link.
+                  Set your per-minute rate and get a shareable link for 10-second metered calls.
                 </p>
               </div>
 
