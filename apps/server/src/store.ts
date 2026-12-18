@@ -117,6 +117,65 @@ const DEFAULT_EXPERTS: ExpertProfile[] = [
   },
 ];
 
+
+/** Refresh only untouched legacy demo profiles. Keep their slugs for existing links. */
+const LEGACY_DEMO_PROFILES = [
+  {
+    id: "exp_amara",
+    slug: "amara-ckb-auditor",
+    name: "Amara Okafor",
+    title: "CKB & Fiber Protocol Engineer",
+    bio: "Smart contract reviews, xUDT cell architecture, and Fiber payment channel debugging. Pay only for the 10-second intervals we spend solving your blocker.",
+    asset: "CKB",
+    ratePerMinute: 6,
+    tickIntervalSec: 10,
+    createdAt: "2026-12-15T12:10:00.000Z",
+  },
+  {
+    id: "exp_zara",
+    slug: "zara-product-design",
+    name: "Zara Mensah",
+    title: "Fintech Product & UX Advisor",
+    bio: "Rapid pitch deck critiques, onboarding teardowns, and stablecoin checkout flows billed in RUSD via Browser Fiber WASM channels.",
+    asset: "RUSD",
+    ratePerMinute: 0.6,
+    tickIntervalSec: 10,
+    createdAt: "2026-12-15T12:00:00.000Z",
+  },
+  {
+    id: "exp_kenji",
+    slug: "kenji-rust-tutor",
+    name: "Kenji Takahashi",
+    title: "Systems & Rust Mentor",
+    bio: "Live pair programming for Rust async, WASM builds, and zero-copy serialization. Hang up the moment your bug is fixed.",
+    asset: "CKB",
+    ratePerMinute: 3,
+    tickIntervalSec: 10,
+    createdAt: "2026-12-15T12:05:00.000Z",
+  },
+] as const;
+
+function refreshLegacyDemoProfiles(experts: Record<string, ExpertProfile>): boolean {
+  let changed = false;
+  for (const legacy of LEGACY_DEMO_PROFILES) {
+    const current = experts[legacy.slug];
+    if (!current || current.expertRpcUrl ||
+      !Object.entries(legacy).every(([key, value]) => current[key as keyof ExpertProfile] === value)) {
+      continue;
+    }
+    const replacement = DEFAULT_EXPERTS.find((profile) => profile.id === legacy.id);
+    if (!replacement) continue;
+    experts[legacy.slug] = {
+      ...current,
+      name: replacement.name,
+      title: replacement.title,
+      bio: replacement.bio,
+    };
+    changed = true;
+  }
+  return changed;
+}
+
 class Store {
   private data: PersistedData = { experts: {}, sessions: {} };
 
@@ -136,6 +195,10 @@ class Store {
       }
     } catch {
       this.data = { experts: {}, sessions: {} };
+    }
+
+    if (refreshLegacyDemoProfiles(this.data.experts)) {
+      this.save();
     }
 
     if (Object.keys(this.data.experts).length === 0) {
