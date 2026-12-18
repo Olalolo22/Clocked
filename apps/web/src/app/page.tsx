@@ -312,7 +312,7 @@ export default function HomePage() {
                   <input
                     id="expert-title-input"
                     type="text"
-                    placeholder="e.g. Solidity & CKB Developer"
+                    placeholder="e.g. French Language Tutor"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     className="w-full rounded-lg border border-[#E6E3DC] bg-[#FAF9F6] px-3 py-2 text-sm text-[#141413] placeholder:text-[#A39F97] focus:border-[#141413] focus:bg-white focus:outline-none"
@@ -325,7 +325,7 @@ export default function HomePage() {
                   </label>
                   <textarea
                     rows={2}
-                    placeholder="Live debugging, architecture reviews, or quick tutoring..."
+                    placeholder="French conversation, pronunciation, or grammar practice..."
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                     className="w-full rounded-lg border border-[#E6E3DC] bg-[#FAF9F6] px-3 py-2 text-sm text-[#141413] placeholder:text-[#A39F97] focus:border-[#141413] focus:bg-white focus:outline-none"
